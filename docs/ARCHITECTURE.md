@@ -153,8 +153,8 @@ sequenceDiagram
 | DB | Docker Postgres 16 :5440 `bhma` | `bhma_test` / CI service | Supabase |
 | Providers | mock | mock | real |
 | Web | `pnpm dev` :3000 | build + Vitest (+ Playwright from Phase 1) | Netlify |
-| API | `flask run` :5000 | pytest | Render (gunicorn) |
-| Origins | `http://localhost:3000` / `:5000` | — | `https://app.<domain>` / `https://api.<domain>` |
+| API | `flask run` :5050 | pytest | Render (gunicorn) |
+| Origins | `http://localhost:3000` / `:5050` | — | `https://app.<domain>` / `https://api.<domain>` |
 
 ## 9. Observability and security
 - JSON logs to stdout (Render captures); request id per request (Phase 1).

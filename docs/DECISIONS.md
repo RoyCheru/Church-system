@@ -187,3 +187,38 @@ Anonymisation reuses the ADR-014 routine.
 **Date:** 2026-12-04 · **Status:** accepted (Q-11)
 
 A separate toggle (`child_birthday_sms`, default **off**). The SMS goes to the linked guardian's phone, addressed to the parent. It is sent only when the child has a guardian with a phone and a full date of birth.
+
+## ADR-026 — Sensitive grants are authorised by holding the permission, not by `roles.manage`
+**Date:** 2026-12-05 · **Status:** accepted (needed to implement ADR-011 with ADR-019's seeds)
+
+**Context.** ADR-011 says only holders may grant sensitive permissions. By default the Super Admin has `roles.manage` but no finance, and the Bishop has finance but no `roles.manage`. If both were required, nobody could do what the owner asked: "the Bishop assigns the Treasurer role" and "the Bishop can grant pastoral notes to the Secretary".
+
+**Decision.** Each permission in a change is checked on its own:
+- **Non-sensitive** permissions (added or removed on a role, or contained in a role being assigned or removed): the actor needs `roles.manage`.
+- **Sensitive** permissions: the actor must hold that permission at church scope. `roles.manage` is neither needed nor enough.
+- No self-grant: a user can't be given a role containing sensitive permissions by themselves, and nobody can add a sensitive permission to a role they hold.
+- Everyone who can grant something can also see Users & roles: `GET /users`, `/roles`, `/permissions` are open to `roles.manage` holders and to holders of any sensitive permission.
+
+**Consequences.**
+- The Bishop can assign the Treasurer role and toggle pastoral notes, but can't assign the Secretary role. The Super Admin can't touch finance.
+- A role that mixes both kinds (e.g. Bishop) needs both `roles.manage` and every sensitive permission. With the defaults, nobody has both, so **new Bishops are created with the CLI** (`flask create-user --role bishop`, ADR-018) unless the Bishop is given `roles.manage`. → OPEN_QUESTIONS Q-19.
+- Taken literally, a Treasurer (holding record + verify) can give the Treasurer role to someone else. → OPEN_QUESTIONS Q-18.
+
+## ADR-027 — Session details
+**Date:** 2026-12-05 · **Status:** accepted (implements ADR-005)
+
+- Refresh tokens are 48 random bytes, stored as SHA-256 hashes in `auth_sessions`. Lifetime is 30 days (`REFRESH_TOKEN_DAYS`), rotated on every use.
+- **Logout is `DELETE /api/v1/auth/refresh`.** The cookie is limited to that path, so a `/auth/logout` route would never receive it.
+- Concurrent refreshes from several tabs are serialised in the browser with the Web Locks API. The server stays strict: a reused token revokes the whole session family.
+- Admin password reset and deactivation revoke all of that user's sessions. Temporary passwords are 12 characters, with lookalike characters (O/0/I/l/1) left out, and force a change at next login.
+- Argon2id password hashes. Unknown users are checked against a dummy hash so response times don't reveal which accounts exist.
+
+## ADR-028 — Phase 1 creates the core people tables (schema only)
+**Date:** 2026-12-05 · **Status:** accepted
+
+The user→member link (ADR-020) and leadership-derived scope (ADR-010) need `members`, `departments` and `department_leaders` in Phase 1. Their tables are created in migration 0002; endpoints and screens arrive in Phase 2. Leaders are linked to a user through `users.member_id` (unique), so `department_leaders` has no `user_id` column. If a member who already leads a department later gets a login, the derived role is created at that point.
+
+## ADR-029 — Local ports
+**Date:** 2026-12-05 · **Status:** accepted
+
+The API runs on **5050** in development, because 5000 is often taken (another local Flask app, or AirPlay on macOS). The web app runs on 3000 and Postgres on 5440.

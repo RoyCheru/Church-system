@@ -21,29 +21,38 @@ Version 0.1 · 2026-12-04. REST + JSON under `/api/v1`. This is the planned endp
 
 `GET /health` → `200 {"status":"ok","db":"ok"}` or `503 {"status":"degraded","db":"unavailable"}`.
 
-## Auth & account (Phase 1)
-| Method | Path | Permission |
-|---|---|---|
-| POST | `/auth/login` | public (rate-limited) — `{identifier, password}` |
-| POST | `/auth/refresh` | refresh cookie + `X-Requested-With` + Origin check |
-| POST | `/auth/logout` | refresh cookie + `X-Requested-With` + Origin check |
-| GET | `/auth/me` | authenticated — user, roles, scopes, effective permissions, home route |
-| POST | `/auth/change-password` | authenticated |
+## Auth & account (Phase 1) ✅
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| POST | `/auth/login` | public, rate-limited (`LOGIN_RATE_LIMIT`, default 10/min, 50/h per IP) | Body `{identifier, password}`; identifier = email or Kenyan phone in any accepted format. Returns `{access_token, expires_in, user, permissions, home}` and sets the refresh cookie. Errors: `invalid_credentials` (same for unknown user and wrong password), `account_inactive`, `rate_limited`. |
+| POST | `/auth/refresh` | refresh cookie + `X-Requested-With: bhma` + `Origin` = `APP_ORIGIN` | Rotates the refresh token (new cookie) and returns `{access_token, expires_in}`. Replaying a rotated token revokes the whole session family. Errors: `csrf_failed` (403), `unauthorized` (401). |
+| DELETE | `/auth/refresh` | same CSRF checks | **Logout.** Lives on the refresh path because the cookie is path-limited to it (ADR-005, ADR-027). Revokes the session family, clears the cookie, 204. |
+| GET | `/auth/me` | authenticated | `{user, permissions, home}`. `permissions` maps each key to `"church"` or a list of department ids (sub-departments included). `home` = first screen the user can open. |
+| POST | `/auth/change-password` | authenticated | `{current_password, new_password}` (min 8). Revokes every session, issues a new one. |
 
-## Users, roles, settings, audit, notifications (Phase 1)
+While `must_change_password` is true, every other endpoint returns 403 `password_change_required`.
+
+## Users, roles, settings, audit, notifications (Phase 1) ✅
+"Role admin view" (ADR-026) = `roles.manage` **or** any sensitive permission at church scope.
+
 | Method | Path | Permission |
 |---|---|---|
-| GET/POST | `/users` | `roles.manage` |
-| GET/PATCH | `/users/{id}` | `roles.manage` |
-| POST | `/users/{id}/reset-password` | `roles.manage` |
-| POST | `/users/{id}/deactivate` | `roles.manage` |
-| GET/POST/DELETE | `/users/{id}/roles` | `roles.manage` (+ sensitive-grant rule, ADR-011) |
-| GET | `/permissions` | `roles.manage` |
-| GET/POST | `/roles` | `roles.manage` |
-| GET/PATCH/DELETE | `/roles/{id}` | `roles.manage` (+ sensitive-grant rule) |
-| GET/PATCH | `/settings` | `settings.manage` (read of public bits: authenticated) |
-| GET | `/audit-logs` | `audit.view` |
-| GET | `/notifications` · POST `/notifications/{id}/read` · POST `/notifications/read-all` | authenticated (own) |
+| GET | `/users` · `/users/{id}` | role admin view |
+| POST | `/users` (invite) | `roles.manage`. Body: `member_id` **or** `full_name` + `gender` (+ `location`); `phone` and/or `email`; optional `role {role_id, scope, department_ids}`. Returns `{user, temporary_password}` (shown once). |
+| PATCH | `/users/{id}` | `roles.manage` — `email`, `phone` |
+| POST | `/users/{id}/reset-password` | `roles.manage` (not yourself). Returns `{user, temporary_password}`; revokes sessions. |
+| POST | `/users/{id}/deactivate` · `/activate` | `roles.manage` (not yourself) |
+| POST | `/users/{id}/roles` | role admin view **plus** the grant rules (ADR-011/026): non-sensitive permissions in the role need `roles.manage`; sensitive ones need the actor to hold them; no self-grant of sensitive roles; user must be linked to a member unless the role is Super Admin (ADR-020). |
+| DELETE | `/users/{id}/roles/{user_role_id}` | same rules; leadership-derived roles → 409 (change them under Departments). |
+| GET | `/permissions` | role admin view |
+| GET | `/roles` | role admin view (includes `user_count`) |
+| POST | `/roles` | `roles.manage` (+ holder rule for any sensitive permission) |
+| PATCH | `/roles/{id}` | rename/describe: `roles.manage`; permission changes: per-permission rules above |
+| DELETE | `/roles/{id}` | `roles.manage`; system roles and roles in use → 409 |
+| GET | `/settings` | authenticated |
+| PATCH | `/settings` | `settings.manage` — `name`, `branch`, `location`, `logo_url`, `sms_sender_id` (≤ 11 alphanumerics), `sms_rate_cents`, `service_times[{weekday, time HH:MM, title}]`. Rules and message toggles become editable with their features. |
+| GET | `/audit-logs?entity=&entity_id=&action=` | `audit.view` |
+| GET | `/notifications` (own, with `unread_count`) · POST `/notifications/{id}/read` · POST `/notifications/read-all` | authenticated |
 
 ## Members, households, departments (Phase 2)
 | Method | Path | Permission |

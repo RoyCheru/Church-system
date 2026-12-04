@@ -70,7 +70,7 @@ erDiagram
 ### Settings & platform
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `church_settings` | 1 | Singleton (`id` fixed). name, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id, sms_rate_cents, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits. |
+| `church_settings` | 1 | Singleton (`id = 1`, CHECK). name, branch, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id, sms_rate_cents, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits. |
 | `audit_logs` | 1 | actor_id → users (nullable for system/cron), action, entity, entity_id, before jsonb, after jsonb, ip, request_id, at. Index (entity, entity_id), (actor_id, at). Append-only. |
 | `notifications` | 1 | user_id, kind, title, body, link, read_at. Index (user_id, read_at). |
 | `jobs` | 4 | kind, `dedupe_key UNIQUE`, run_at, status (pending/running/done/failed), attempts, last_error, payload jsonb, locked_at. Index (status, run_at). |
@@ -78,23 +78,23 @@ erDiagram
 ### Identity & permissions
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `users` | 1 | member_id → members (required for every user except super admin, ADR-020), email (unique, nullable), phone (unique, nullable, E.164), CHECK one of email/phone present, password_hash (argon2), is_active, last_login_at, must_change_password. |
-| `auth_sessions` | 1 | user_id, refresh_token_hash (unique), family_id, expires_at, revoked_at, user_agent, ip. Rotation + reuse detection (ADR-005). |
-| `roles` | 1 | name (unique), description, is_system (seeded; cannot be deleted, can be edited). |
-| `permissions` | 1 | key (unique, e.g. `members.view`), description, is_sensitive (`finance.*`, `pastoral_notes.*`). Seeded from code; new keys only by migration. |
-| `role_permissions` | 1 | role_id, permission_id. PK (role_id, permission_id). |
-| `user_roles` | 1 | user_id, role_id, scope (church/departments), granted_by, `derived_from_leadership bool` (ADR-010). |
+| `users` | 1 | member_id → members (**unique**; required for every user except super admin, ADR-020), email (unique, nullable, stored lower-case), phone (unique, nullable, E.164), CHECK one of email/phone present, password_hash (argon2id), is_active, last_login_at, must_change_password. |
+| `auth_sessions` | 1 | user_id, token_hash (SHA-256, unique), family_id, expires_at, rotated_at, revoked_at, user_agent, ip. Rotation + reuse detection (ADR-005, ADR-027). |
+| `roles` | 1 | name (unique), description, is_system (seeded; cannot be deleted, can be edited), system_key (unique: bishop, secretary, department_leader, assistant_department_leader, gate_usher, treasurer, super_admin). |
+| `permissions` | 1 | **key (PK)**, e.g. `members.view`; group (for the role editor), description, is_sensitive (`finance.*`, `pastoral_notes.*`, `members.approve_deletion`). Synced from code by `flask sync-permissions`. |
+| `role_permissions` | 1 | role_id, permission_key. PK (role_id, permission_key). |
+| `user_roles` | 1 | user_id, role_id, scope (church/departments), granted_by, `derived_from_leadership bool`, department_leader_id (unique, ON DELETE CASCADE — removing the leader removes the derived scope) (ADR-010). |
 | `user_role_departments` | 1 | user_role_id, department_id. Scope includes descendants. |
 
 ### People
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `members` | 2 | full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_status (pending/given/withdrawn), consent_given_at, consent_method (form/verbal/paper/app), consent_recorded_by (ADR-021), `sms_opt_out bool`, source (manual/sheet/image/form/gate), import_batch_id, created_by, is_placeholder (the single "Removed member" row, ADR-014), anonymised_at, timestamps, deleted_at. Indexes: trigram on name_normalised, phone, (status). Dedupe key: name_normalised + phone. |
+| `members` | 1 | *(table in Phase 1, ADR-028; endpoints in Phase 2)* full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_status (pending/given/withdrawn), consent_given_at, consent_method (form/verbal/paper/app), consent_recorded_by (ADR-021), `sms_opt_out bool`, source (manual/sheet/image/form/gate/seed), import_batch_id, created_by, is_placeholder (the single "Removed member" row, ADR-014), anonymised_at, timestamps, deleted_at. Indexes: trigram on name_normalised, phone, (status). Dedupe key: name_normalised + phone. |
 | `households` | 2 | name, timestamps, deleted_at. |
 | `household_members` | 2 | household_id, member_id (unique — one household per member), relationship (parent/child/spouse/other). *(Replaces brief's `members.household_id` so the relationship label has a home.)* |
-| `departments` | 2 | name, parent_id (tree), description, active, timestamps, deleted_at. Unique (parent_id, name). |
+| `departments` | 1 | name, parent_id (tree), description, active, timestamps, deleted_at. Unique (parent_id, name) with NULLS NOT DISTINCT. Table in Phase 1 (ADR-028); endpoints in Phase 2. |
 | `department_members` | 2 | member_id, department_id, role_in_department, joined_at, left_at. Unique active membership (member_id, department_id) where left_at is null. |
-| `department_leaders` | 2 | department_id, member_id, user_id (nullable until the member has a login), kind (leader/assistant). **Source of truth** for leader scope (ADR-010). |
+| `department_leaders` | 1 | department_id, member_id, kind (leader/assistant); unique (department_id, member_id). **Source of truth** for leader scope (ADR-010). The user is found through `users.member_id` (ADR-028). |
 | `pastoral_notes` | 2 | member_id, body, author_id, created_at. Gated by `pastoral_notes.*`; reads audited. |
 | `deletion_requests` | 2 | member_id, requested_by, reason, status (pending/approved/rejected/completed), approved_by (holder of `members.approve_deletion`), decided_at, completed_at (ADR-014). |
 

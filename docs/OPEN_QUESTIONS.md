@@ -10,6 +10,8 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
 | Q-17 | Voiding after the register is closed is limited to "Secretary/Bishop". To keep roles as data, the plan authorises it as `attendance.gate` + `members.edit` at church scope, which is held by exactly those roles by default. OK, or should it be a dedicated permission? | Use the permission combination; no new key. | Phase 4 |
+| Q-18 | Taken literally, the holder rule lets a Treasurer (record + verify) give the Treasurer role to someone else, without the Bishop. Is that OK, or should only the Bishop be able to grant finance permissions? | Allowed (literal rule). It is audited and the Bishop is notified each time. Restricting it would need a new rule, e.g. "only Bishop-role holders grant finance". | Phase 9 |
+| Q-19 | With the default seeds, nobody holds both `roles.manage` and the finance permissions, so the Bishop *role* can only be given through the server command (`flask create-user --role bishop`). Is that the process you want for a new Bishop? | Yes: a new Bishop is a rare, deliberate event handled by the developer on the server. | Phase 11 |
 
 ## Resolved
 
