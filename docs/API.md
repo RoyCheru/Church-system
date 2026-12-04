@@ -55,7 +55,8 @@ Version 0.1 · 2026-12-04. REST + JSON under `/api/v1`. This is the planned endp
 | POST | `/members/{id}/confirm-membership` | `members.approve_membership` |
 | GET | `/members/duplicates?name=&phone=` | `members.edit` |
 | GET/POST | `/members/{id}/pastoral-notes` | `pastoral_notes.view` 🔍 / `pastoral_notes.edit` |
-| GET | `/members/{id}/export` | `members.approve_deletion` 🔍 (data-subject export; see Q-10) |
+| GET | `/members/{id}/export` | `members.export_data` 🔍 (data-access request) |
+| POST | `/members/{id}/consent` | `members.edit` (record verbal/paper consent or withdrawal) |
 | POST | `/members/{id}/deletion-requests` | `members.edit` |
 | POST | `/deletion-requests/{id}/approve` · `/reject` | `members.approve_deletion` (Bishop; see Q-07) |
 | GET/POST | `/households` · GET/PATCH/DELETE `/households/{id}` | `households.manage` |
@@ -85,7 +86,8 @@ Version 0.1 · 2026-12-04. REST + JSON under `/api/v1`. This is the planned endp
 | GET | `/services/{id}/summary` | `attendance.gate` |
 | GET | `/gate/cache?since=` | `attendance.gate` — ADR-012 fields only |
 | GET | `/gate/search?q=` | `attendance.gate` — ADR-012 fields only |
-| POST | `/gate/visitors` | `attendance.gate` + `visitors.quick_add` (Q-05; else `visitors.manage`) |
+| POST | `/gate/visitors` | `visitors.quick_add` |
+| POST | `/services/{id}/attendance/{attendance_id}/void` | open: `attendance.gate`; closed: Secretary/Bishop + reason (ADR-022) |
 | POST | `/sync` | per item: `attendance.gate` / `attendance.mark_early_arrival` / `meetings.take_register` |
 | GET | `/services/{id}/live?department_id=` | `attendance.view_live` (scoped) |
 | POST | `/services/{id}/early-arrivals` | `attendance.mark_early_arrival` (scoped) |
@@ -149,5 +151,5 @@ Version 0.1 · 2026-12-04. REST + JSON under `/api/v1`. This is the planned endp
 ## Data & privacy (Phases 2, 11)
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/exports/all-data.xlsx` | `settings.manage` 🔍 |
+| GET | `/exports/all-data.xlsx` | `members.export_data` 🔍 (finance sheets only with `finance.view_individual`) |
 | GET | `/settings/backup-status` | `settings.manage` |

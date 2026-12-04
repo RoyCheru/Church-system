@@ -70,7 +70,7 @@ erDiagram
 ### Settings & platform
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `church_settings` | 1 | Singleton (`id` fixed). name, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id, sms_rate_cents, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles), import limits. |
+| `church_settings` | 1 | Singleton (`id` fixed). name, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id, sms_rate_cents, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits. |
 | `audit_logs` | 1 | actor_id → users (nullable for system/cron), action, entity, entity_id, before jsonb, after jsonb, ip, request_id, at. Index (entity, entity_id), (actor_id, at). Append-only. |
 | `notifications` | 1 | user_id, kind, title, body, link, read_at. Index (user_id, read_at). |
 | `jobs` | 4 | kind, `dedupe_key UNIQUE`, run_at, status (pending/running/done/failed), attempts, last_error, payload jsonb, locked_at. Index (status, run_at). |
@@ -78,7 +78,7 @@ erDiagram
 ### Identity & permissions
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `users` | 1 | member_id → members (nullable; **required for leader users** so "My attendance" works — Q-04), email (unique, nullable), phone (unique, nullable, E.164), CHECK one of email/phone present, password_hash (argon2), is_active, last_login_at, must_change_password. |
+| `users` | 1 | member_id → members (required for every user except super admin, ADR-020), email (unique, nullable), phone (unique, nullable, E.164), CHECK one of email/phone present, password_hash (argon2), is_active, last_login_at, must_change_password. |
 | `auth_sessions` | 1 | user_id, refresh_token_hash (unique), family_id, expires_at, revoked_at, user_agent, ip. Rotation + reuse detection (ADR-005). |
 | `roles` | 1 | name (unique), description, is_system (seeded; cannot be deleted, can be edited). |
 | `permissions` | 1 | key (unique, e.g. `members.view`), description, is_sensitive (`finance.*`, `pastoral_notes.*`). Seeded from code; new keys only by migration. |
@@ -89,20 +89,20 @@ erDiagram
 ### People
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `members` | 2 | full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_given_at, consent_method (paper/verbal/form/app), `sms_opt_out bool`, source (manual/sheet/image/form/gate), import_batch_id, created_by, is_placeholder (the single "Removed member" row, ADR-014), anonymised_at, timestamps, deleted_at. Indexes: trigram on name_normalised, phone, (status). Dedupe key: name_normalised + phone. |
+| `members` | 2 | full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_status (pending/given/withdrawn), consent_given_at, consent_method (form/verbal/paper/app), consent_recorded_by (ADR-021), `sms_opt_out bool`, source (manual/sheet/image/form/gate), import_batch_id, created_by, is_placeholder (the single "Removed member" row, ADR-014), anonymised_at, timestamps, deleted_at. Indexes: trigram on name_normalised, phone, (status). Dedupe key: name_normalised + phone. |
 | `households` | 2 | name, timestamps, deleted_at. |
 | `household_members` | 2 | household_id, member_id (unique — one household per member), relationship (parent/child/spouse/other). *(Replaces brief's `members.household_id` so the relationship label has a home.)* |
 | `departments` | 2 | name, parent_id (tree), description, active, timestamps, deleted_at. Unique (parent_id, name). |
 | `department_members` | 2 | member_id, department_id, role_in_department, joined_at, left_at. Unique active membership (member_id, department_id) where left_at is null. |
 | `department_leaders` | 2 | department_id, member_id, user_id (nullable until the member has a login), kind (leader/assistant). **Source of truth** for leader scope (ADR-010). |
 | `pastoral_notes` | 2 | member_id, body, author_id, created_at. Gated by `pastoral_notes.*`; reads audited. |
-| `deletion_requests` | 2 | member_id, requested_by, reason, status (pending/approved/rejected/completed), approved_by (Bishop), decided_at, completed_at (ADR-014). |
+| `deletion_requests` | 2 | member_id, requested_by, reason, status (pending/approved/rejected/completed), approved_by (holder of `members.approve_deletion`), decided_at, completed_at (ADR-014). |
 
 ### Sunday services
 | Table | Ph | Columns / notes |
 |---|---|---|
 | `services` | 4 | date (Nairobi local), start_time, title, status (open/closed), opened_by, closed_by, closed_at, is_adhoc. Unique (date, start_time). |
-| `service_attendance` | 4 | id (client UUID), service_id, member_id, checked_in_at, checked_in_by, method (gate/early_arrival_by_leader), synced_at, undone_at (undo within open service; row kept, never deleted). **Unique (service_id, member_id)** (where undone_at is null). Index (member_id, checked_in_at). |
+| `service_attendance` | 4 | id (client UUID), service_id, member_id, checked_in_at, checked_in_by, method (gate/early_arrival_by_leader), synced_at, voided_at, voided_by, void_reason (ADR-022; never deleted). **Unique (service_id, member_id) where voided_at is null**. Index (member_id, checked_in_at). |
 
 ### Department meetings
 | Table | Ph | Columns / notes |
@@ -148,7 +148,7 @@ erDiagram
 ## Rules expressed in the database
 | Rule | Enforcement |
 |---|---|
-| One check-in per member per service | partial unique index on `service_attendance` |
+| One check-in per member per service | partial unique index on `service_attendance` where not voided |
 | One mark per member per meeting | unique index on `meeting_attendance` |
 | Counter ≠ verifier | CHECK on `collections` + service check |
 | No duplicate sends | unique `message_recipients.idempotency_key` |
@@ -156,6 +156,6 @@ erDiagram
 | Idempotent jobs | unique `jobs.dedupe_key` |
 
 ## Query helpers (shared, tested)
-- `sunday_presence` — view: (member_id, sunday_date) distinct over non-undone `service_attendance` joined to `services` (ADR-013).
+- `sunday_presence` — view: (member_id, sunday_date) distinct over non-voided `service_attendance` joined to `services` (ADR-013).
 - `member_category(gender, age_group)` — SQL CASE used in filters and reports (ADR-009).
 - `department_subtree(department_id)` — recursive CTE used by scoping.

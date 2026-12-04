@@ -48,6 +48,7 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 - **AC3** Super admin can create a role, toggle permissions, assign it to a user with church or department scope — no code change.
 - **AC4** Nobody can grant `finance.*` / `pastoral_notes.*` to themselves; only a current holder can grant them; each grant/revoke is audited and notifies the Bishop (ADR-011).
 - **AC5** Gate usher's app opens directly on the gate register.
+- **AC6** Every user except super admin must be linked to a member record (ADR-020).
 
 ### 5.2 Members (Phase 2)
 - List: search (name, phone, location); chips All / Men / Women / Children / Visitors / Inactive; department and location filters; empty state; loading skeleton; pagination.
@@ -88,7 +89,7 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 
 ### 5.6 Sunday services and gate register (Phase 4)
 - Services auto-created per Sunday from settings (multiple per Sunday allowed); ad-hoc services allowed.
-- Gate screen: today's service, large search (partial name or phone digits) over a **local cache**, one tap = present (time shown), tap again = undo (same session); tabs Not yet arrived / Checked in; live counter Men / Women / Children; "New visitor" (name, phone, invited by); "Close register" summary.
+- Gate screen: today's service, large search (partial name or phone digits) over a **local cache**, one tap = present (time shown), tap again = void (ADR-022: never deleted; after close only Secretary/Bishop with a reason); tabs Not yet arrived / Checked in; live counter Men / Women / Children; "New visitor" (name, phone, invited by); "Close register" summary.
 - Offline: check-ins and visitors queued in IndexedDB with client UUIDs; badge "Offline · N to sync"; auto-sync on reconnect.
 - Leader live view: "Worship Team today: 18 of 24 arrived" + not-arrived list with call buttons. Early arrival marking (`early_arrival_by_leader`), counted, tagged, audited.
 - Keep-warm pings Sunday 06:00–13:00 Nairobi.
@@ -106,7 +107,7 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 
 ### 5.8 Role-based dashboard (Phase 6)
 - `GET /api/v1/dashboard` returns only the widgets the user may see.
-- Church scope: total members (M/W/C), last Sunday, attendance rate + trend, new visitors (+ need follow-up), monthly stacked chart, last-Sunday donut, needs-follow-up list, upcoming events, Start Gate Register; finance card only with `finance.view_totals`.
+- Church scope: total members (M/W/C), last Sunday, attendance rate + trend, new visitors (+ need follow-up), monthly stacked chart, last-Sunday donut, needs-follow-up list, consent-pending count, upcoming events, Start Gate Register; finance card only with `finance.view_totals`.
 - Department scope: same, scoped, + meeting attendance, joined in last 30 days, team follow-ups, church-average benchmark, My attendance, department switcher.
 - Teams < 10 people show counts ("3 of 4").
 - **AC1** API tests assert the exact widget set for Bishop, Secretary, Dept Leader, Usher (usher → no dashboard).
@@ -135,7 +136,8 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 ### 5.13 Messaging — SMS (Phase 8)
 - Compose: audience chips (Everyone, Men, Women, department, Absentees, Visitors, custom), templates with variables, character counter + SMS units, recipient count, cost estimate (rate in settings), send now / schedule.
 - Delivery tracking via Africa's Talking webhook (queued/sent/delivered/failed + reason); history with stacked status bar; resend to failed; credit balance.
-- Automatic: event reminders, welcome visitor, birthday (full DOB only), "we missed you" (optional) — each toggleable.
+- Automatic: event reminders, welcome visitor, birthday (adults with full DOB), child birthday to guardian (separate toggle, default off, ADR-025), "we missed you" (optional) — each toggleable.
+- Every SMS ends with a short opt-out line (ADR-021).
 - Opt-out respected; rate-limited batches; idempotency key per message+recipient.
 - **AC1** Sandbox send shows delivered/failed from the webhook.
 - **AC2** Retried cron ticks never send twice.
@@ -144,6 +146,7 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 ### 5.14 Finance (Phase 9)
 - Record collection: date, service, type, amount, method (Cash / M-Pesa + ref), member (named tithes), counted by, verified by.
 - Second counter notified; must confirm before `verified`. `counted_by ≠ verified_by` enforced server-side.
+- Counters/verifiers: the Bishop and users given the seeded "Treasurer / Finance Counter" role (`finance.record`, `finance.verify`), ADR-019.
 - Monthly totals by type, trend, entries with Verified / Awaiting 2nd counter badges; member Giving tab; statement PDF.
 - Records never deleted; full audit; every individual-giving view logged.
 - **AC1** Same person cannot count and verify.
@@ -161,12 +164,14 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 - Users: invite, deactivate, assign roles with scope.
 - Role editor ("What each role can do"), sensitive changes notify the Bishop.
 - Rule thresholds (§6) and automatic message toggles.
-- Data & privacy: consent tracking, export all data (Excel), backup status, deletion requests.
+- Alert recipients per alert type (ADR-023).
+- Data & privacy: consent tracking, export all data (Excel, `members.export_data`), backup status, deletion requests, retention periods (ADR-024).
 
 ### 5.17 Data protection (all phases; Kenya DPA 2019)
-- Consent per member (date, method). Children linked to a guardian.
+- Consent per member: status pending/given/withdrawn, date, method, recorded by (ADR-021). Imported members start pending; consent is captured via the contact-update form or recorded verbally by the Secretary. Church-scope dashboards show the pending count. Children linked to a guardian.
 - Minimum data per role (scoping; usher cache limited per ADR-012).
-- Export a member's data; delete-on-request by anonymisation with Bishop approval (ADR-014).
+- Export a member's data (`members.export_data`, audited); delete-on-request by anonymisation with Bishop approval (`members.approve_deletion`, ADR-014).
+- Retention periods configurable (ADR-024, provisional).
 - Audit log for sensitive reads and all writes.
 
 ---
@@ -181,7 +186,8 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 | Department meetings missed in a row → leader follow-up | 3 |
 | Register lock after N hours | 48 |
 | Welcome SMS (Monday after first visit) | on |
-| Birthday SMS | on |
+| Birthday SMS (adults) | on |
+| Child birthday SMS to guardian | off |
 | "We missed you" SMS | off |
 | Import: max pages per batch / per-day pages | 10 / 50 |
 
@@ -190,8 +196,10 @@ Other rules:
 - New visitors per month counted by `first_visit_date`.
 - Visit count = number of distinct Sundays present.
 - Soft delete for members, departments, meetings, events; never hard-delete attendance or finance.
-- Follow-ups for the "pastor" go to users with `followups.manage` at church scope (Bishop, Secretary by default) — see `OPEN_QUESTIONS.md` Q-03.
-- Proposed permission additions awaiting confirmation: `visitors.quick_add` (Q-05), `members.approve_deletion` (Q-07).
+- "Pastor" alerts go to users with `followups.manage` at church scope (Bishop, Secretary by default); recipients configurable per alert type (ADR-023).
+- Permissions added to the brief's list: `visitors.quick_add`, `members.approve_deletion` (sensitive), `members.export_data` (ADR-019).
+- Every user except super admin is linked to a member (ADR-020).
+- Retention periods are configurable; defaults in ADR-024 are provisional until the Bishop confirms them.
 
 ## 7. Non-functional requirements
 | Area | Requirement |

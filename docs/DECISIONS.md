@@ -87,7 +87,7 @@ Short ADRs. Each one: context → decision → consequences. New decisions are a
 ## ADR-011 — Granting sensitive permissions
 **Date:** 2026-12-04 · **Status:** accepted
 
-**Decision.** Sensitive = `finance.*`, `pastoral_notes.*`.
+**Decision.** Sensitive = `finance.*`, `pastoral_notes.*`, `members.approve_deletion` (ADR-019).
 - Nobody can grant a sensitive permission (directly, or via a role that contains it) **to themselves**.
 - Only a user who **already holds** that permission can grant it to others; `roles.manage` alone is not enough.
 - Every grant/revoke is audited and notifies the Bishop in-app.
@@ -97,7 +97,7 @@ Short ADRs. Each one: context → decision → consequences. New decisions are a
 ## ADR-012 — Gate usher data access
 **Date:** 2026-12-04 · **Status:** accepted
 
-Gate ushers get **403 on `/members`**. They use only `GET /api/v1/gate/search` (and the gate cache endpoint) returning `id, full_name, category, location, phone_last3, status, visit_count`. The offline cache stores only these fields and is cleared on logout. The usher's `members.view` grant from the brief is therefore **not** seeded; gate search is authorised by `attendance.gate`.
+Gate ushers get **403 on `/members`**. They use only `GET /api/v1/gate/search` (and the gate cache endpoint) returning `id, full_name, category, location, phone_last3, status, visit_count`. The offline cache stores only these fields and is cleared on logout. The usher's `members.view` grant from the brief is therefore **not** seeded; gate search is authorised by `attendance.gate`. Ushers get `visitors.quick_add` instead of `visitors.manage` (ADR-019).
 
 ## ADR-013 — Multiple services per Sunday
 **Date:** 2026-12-04 · **Status:** accepted
@@ -107,7 +107,7 @@ Attendance is stored per service. For department stats, follow-up rules, visit c
 ## ADR-014 — Delete-on-request = anonymise, Bishop-approved
 **Date:** 2026-12-04 · **Status:** accepted
 
-A `deletion_requests` record (requested_by, reason, status, approved_by Bishop) is required per request. On approval, in one transaction: clear name, phone, location, date_of_birth, birth_year; delete pastoral notes and that person's form answers; blank phone numbers in message history; delete import raw data and photo crops for that person's import rows; unlink household. Attendance and finance rows stay, re-linked to a single **"Removed member"** placeholder. The audit entry records that a deletion happened (request id, actor, time) — **no personal data**.
+A `deletion_requests` record (requested_by, reason, status, approved_by — a holder of `members.approve_deletion`, i.e. the Bishop) is required per request. On approval, in one transaction: clear name, phone, location, date_of_birth, birth_year; delete pastoral notes and that person's form answers; blank phone numbers in message history; delete import raw data and photo crops for that person's import rows; unlink household. Attendance and finance rows stay, re-linked to a single **"Removed member"** placeholder. The audit entry records that a deletion happened (request id, actor, time) — **no personal data**.
 
 ## ADR-015 — Design source of truth
 **Date:** 2026-12-04 · **Status:** accepted
@@ -128,3 +128,62 @@ Model name from `ANTHROPIC_MODEL`. Strict JSON schema output, validated server-s
 **Date:** 2026-12-04 · **Status:** accepted
 
 The super admin and the first Bishop are created with CLI commands (`flask create-superadmin`, `flask create-user --role bishop`) using values passed at the prompt/env, not seed data. Demo seed data is development-only and refuses to run when `APP_ENV=production`.
+
+## ADR-019 — Permission additions and seed changes
+**Date:** 2026-12-04 · **Status:** accepted (owner answers Q-05, Q-07, Q-08, Q-09, Q-10)
+
+New permission keys (added to the brief's list):
+| Key | Seeded to | Sensitive |
+|---|---|---|
+| `visitors.quick_add` | Gate Usher (also Secretary, Bishop) | no |
+| `members.approve_deletion` | Bishop only | **yes** (ADR-011 rules apply) |
+| `members.export_data` | Bishop, Secretary | no — every export audited |
+
+Seed changes:
+- Gate Usher: `attendance.gate`, `visitors.quick_add`. **Not** `members.view`, **not** `visitors.manage`.
+- Secretary: `pastoral_notes.view` **off** at install; the Bishop may grant it.
+- New system role **"Treasurer / Finance Counter"**: `finance.record`, `finance.verify` only; no users seeded; assigned by the Bishop.
+- The Bishop is an eligible counter and verifier. The counter ≠ verifier rule still applies per collection.
+- `members.export_data` covers the all-data export and a member's own data-access request. Finance sheets in the all-data export are included only if the exporter also has `finance.view_individual`.
+
+## ADR-020 — Every user (except super admin) is a member
+**Date:** 2026-12-04 · **Status:** accepted (Q-04)
+
+`users.member_id` is required for every user except holders of the Super Admin role (optional for them). Enforced in the user service on create/update and on role assignment; tested.
+
+## ADR-021 — Consent status
+**Date:** 2026-12-04 · **Status:** accepted (Q-06); final messaging rule open (Q-15)
+
+`members.consent_status` = `pending` / `given` / `withdrawn`, plus `consent_given_at`, `consent_method` (form / verbal / paper / app) and `consent_recorded_by`. Imported members start `pending`. Consent is captured through the contact-update form or recorded verbally by the Secretary. Every SMS ends with a short opt-out line. Church-scope dashboards show a "consent pending" count.
+
+## ADR-022 — Check-ins are voided, never deleted
+**Date:** 2026-12-04 · **Status:** accepted (Q-13); supersedes "undo" wording in ADR-007
+
+`service_attendance` gets `voided_at`, `voided_by` and `void_reason`. Uniqueness is (service_id, member_id) among non-voided rows, so a member can be re-checked-in after a void.
+- **Register open:** the original usher, or anyone with `attendance.gate`, can void. An offline tap-again before sync just drops the queued item, because nothing has reached the server yet.
+- **Register closed:** only holders of `members.edit` at church scope plus `attendance.gate` (Secretary, Bishop) can void, a reason is required, and it is audited.
+
+## ADR-023 — Alert recipients are configurable
+**Date:** 2026-12-04 · **Status:** accepted (Q-03)
+
+"Pastor" = any user with `followups.manage` at church scope (Bishop and Secretary by default). `church_settings.alert_recipients` lets an admin choose recipients per alert type (visitor not returned, member absent, membership suggestion, Monday digest). The default is all church-scope `followups.manage` holders. `dept_meetings_missed` always goes to that department's leaders.
+
+## ADR-024 — Data retention (provisional — to confirm with the Bishop)
+**Date:** 2026-12-04 · **Status:** proposed (Q-14, Q-16)
+
+Configurable in `church_settings.retention`, applied by an idempotent retention job (Phase 11):
+| Data | Default |
+|---|---|
+| Finance | 7 years (see Q-16: minimum keep vs anonymise) |
+| Attendance | kept while a member; anonymised 5 years after becoming inactive |
+| Never-returned visitors | anonymised 12 months after last visit |
+| Message logs | 12 months |
+| Audit logs | 5 years |
+| Register photos | deleted 90 days after the import completes |
+
+Anonymisation reuses the ADR-014 routine.
+
+## ADR-025 — Child birthday SMS
+**Date:** 2026-12-04 · **Status:** accepted (Q-11)
+
+A separate toggle (`child_birthday_sms`, default **off**). The SMS goes to the linked guardian's phone, addressed to the parent. It is sent only when the child has a guardian with a phone and a full date of birth.

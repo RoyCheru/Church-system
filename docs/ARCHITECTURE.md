@@ -126,7 +126,7 @@ sequenceDiagram
 ```
 
 - Server upserts by client id **and** natural key (`service_id, member_id`) → two ushers = one record.
-- Undo before sync deletes the queued item; undo after sync sends a `checkin_undo` item (allowed only while the service is open and by the same usher/session, audited).
+- Tap-again before sync deletes the queued item. After sync it sends a `checkin_void` item (ADR-022): allowed while the register is open for the original usher or any `attendance.gate` holder. After close, only Secretary/Bishop can void, with a reason. Always audited, never deleted.
 - Gate cache: `GET /api/v1/gate/cache` (ADR-012 fields only) with `since` delta; stored in Dexie; cleared on logout.
 
 ## 6. Job runner (ADR-006)
@@ -135,7 +135,7 @@ sequenceDiagram
 - `POST /internal/cron/tick` with `X-Cron-Secret`:
   1. **Schedule**: insert due periodic jobs with deterministic keys (e.g. `create_sunday_services:2026-12-06`, `followup_rules:2026-12-07`) — `ON CONFLICT DO NOTHING`.
   2. **Run**: claim pending jobs `FOR UPDATE SKIP LOCKED`, time-boxed (~20 s), retry with backoff, max attempts then `failed`.
-- Job kinds: create Sunday services, create meetings from schedules, lock registers, follow-up rules, inactive marking, message batches, automatic messages, Monday digest, cleanup.
+- Job kinds: create Sunday services, create meetings from schedules, lock registers, follow-up rules, inactive marking, message batches, automatic messages, Monday digest, retention (ADR-024), cleanup.
 - GitHub Actions workflow calls tick every 15 min and `/health` every 10 min Sundays 06:00–13:00 Africa/Nairobi (03:00–10:00 UTC).
 
 ## 7. Provider interfaces (ADR-016)
