@@ -16,9 +16,20 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://bhma:bhma@localhost:5440/bhma"
     test_database_url: str = "postgresql+psycopg://bhma:bhma@localhost:5440/bhma_test"
 
+    # Origins and cookies (ADR-005)
     app_origin: str = "http://localhost:3000"
-    api_origin: str = "http://localhost:5000"
+    api_origin: str = "http://localhost:5050"
     cookie_domain: str | None = None
+    cookie_secure: bool = True
+
+    # Tokens
+    jwt_secret_key: str = "dev-only-jwt-secret-change-me-32bytes!"  # noqa: S105
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+
+    # Rate limiting (memory storage: single instance — revisit in Phase 11)
+    ratelimit_enabled: bool = True
+    login_rate_limit: str = "10 per minute;50 per hour"
 
     @property
     def effective_database_url(self) -> str:

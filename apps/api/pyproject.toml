@@ -12,6 +12,10 @@ dependencies = [
   "pydantic>=2.10",
   "pydantic-settings>=2.7",
   "gunicorn>=23",
+  "flask-jwt-extended>=4.7.4",
+  "flask-cors>=6.0.5",
+  "flask-limiter>=4.1.1",
+  "argon2-cffi>=25.1.0",
 ]
 
 [dependency-groups]
@@ -19,6 +23,7 @@ dev = [
   "pytest>=8.3",
   "ruff>=0.8",
   "mypy>=1.13",
+  "time-machine>=3.6.0",
 ]
 
 [tool.uv]
