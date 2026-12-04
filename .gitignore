@@ -1,0 +1,36 @@
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# Private evaluation photos (never commit real register photos)
+apps/api/tests/fixtures/registers/private/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Local mock file storage
+apps/api/var/
