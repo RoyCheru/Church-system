@@ -1,9 +1,150 @@
+/*
+ * Palette: deep "sanctuary teal" (stained-glass blue-green) as the primary — calm and reverent,
+ * but warmer than bank navy and nothing like hospital blue. A candle-gold accent is reserved for
+ * the main call-to-action only. Surfaces are white on a warm parchment-white page; text is near-black
+ * teal (15:1+) so everything stays readable on cheap screens in direct sunlight.
+ */
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Placeholder. Phase 1 ports the v0 theme tokens from design/reference/v0-dashboard. */
-body {
-  font-family: system-ui, sans-serif;
-  font-size: 16px;
-  color: #13201f;
-  background: #f6f5f0;
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-atkinson), "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+
+  --color-surface: var(--surface);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-muted: var(--on-primary-muted);
+  --color-chart-men: var(--chart-men);
+  --color-chart-women: var(--chart-women);
+  --color-chart-children: var(--chart-children);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Core theme */
+  --primary: #0b4650;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e3eff0;
+  --on-primary-muted: #d3e6e8;
+  --accent: #e3ae2c;
+  --accent-foreground: #13201f;
+  --background: #f6f5f0;
+  --surface: #ffffff;
+  --foreground: #13201f;
+  --muted-foreground: #3d4a48;
+  --border: #a9b4b2;
+
+  /* Status — deliberately distinct from the gold accent */
+  --success: #166534;
+  --success-soft: #dcfce7;
+  --warning: #9a3412;
+  --warning-soft: #ffedd5;
+  --error: #b91c1c;
+  --error-soft: #fee2e2;
+
+  /* Charts */
+  --chart-men: #0b4650;
+  --chart-women: #d29a17;
+  --chart-children: #7fb4bb;
+
+  /* shadcn mapping */
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--primary-soft);
+  --secondary-foreground: var(--primary);
+  --muted: #ecebe4;
+  --destructive: var(--error);
+  --input: var(--border);
+  --ring: var(--primary);
+  --chart-1: var(--chart-men);
+  --chart-2: var(--chart-women);
+  --chart-3: var(--chart-children);
+  --chart-4: var(--success);
+  --chart-5: var(--warning);
+  --radius: 1rem;
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--primary-soft);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-size: 16px;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* App additions (not in the v0 reference) */
+@layer base {
+  input,
+  select,
+  textarea {
+    font-size: 1rem; /* ≥16px stops iOS zooming on focus */
+  }
 }

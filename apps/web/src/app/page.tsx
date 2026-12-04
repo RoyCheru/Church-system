@@ -1,8 +1,19 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+import { Splash } from "@/components/church/splash";
+import { useAuth } from "@/lib/auth/auth-provider";
+
 export default function Home() {
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 p-6">
-      <h1 className="text-2xl font-semibold">Banana Hills Main Altar</h1>
-      <p className="text-base">Church Management System — scaffold (Phase 0).</p>
-    </main>
-  );
+  const { status, me } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (status === "anonymous") router.replace("/login");
+    if (status === "authenticated" && me) {
+      router.replace(me.user.must_change_password ? "/change-password" : me.home);
+    }
+  }, [status, me, router]);
+  return <Splash />;
 }
