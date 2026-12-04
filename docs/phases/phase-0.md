@@ -1,6 +1,6 @@
 # Phase 0 — Plan and scaffold
 
-Status: in progress · Started 2026-12-04
+Status: awaiting owner review · Started 2026-12-04
 
 ## Goal
 Turn the kickoff brief into project documents and scaffold the monorepo with working tooling and CI. **No feature code.**
