@@ -16,8 +16,8 @@ api-install: ## Install API deps (Python 3.12 via uv)
 api-migrate: ## Apply migrations to the dev database
 	cd apps/api && uv run alembic upgrade head
 
-api-dev: ## Run the API on :5000
-	cd apps/api && uv run flask --app wsgi run --debug --port 5000
+api-dev: ## Run the API on :5050
+	cd apps/api && uv run flask --app wsgi run --debug --port 5050
 
 api-check: ## Lint, typecheck, migrate test DB, test the API
 	cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run mypy \

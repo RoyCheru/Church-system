@@ -23,7 +23,7 @@ v0 theme + components in `design/reference/v0-dashboard/project` define the look
 ## Commands
 ```
 make db-up            # Postgres on localhost:5440
-make api-install api-migrate api-dev    # API on :5000 (uv, Python 3.12)
+make api-install api-migrate api-dev    # API on :5050 (uv, Python 3.12)
 make web-install web-dev                # Web on :3000 (pnpm, Node 24)
 make check            # everything CI runs
 ```
