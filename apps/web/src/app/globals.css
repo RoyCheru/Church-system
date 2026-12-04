@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Placeholder. Phase 1 ports the v0 theme tokens from design/reference/v0-dashboard. */
+body {
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  color: #13201f;
+  background: #f6f5f0;
+}
