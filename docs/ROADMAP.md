@@ -1,0 +1,20 @@
+# Roadmap
+
+Each phase ends with working, tested code, updated docs and a stop for owner review. The next phase starts only after "approved". Detailed plans live in `docs/phases/phase-N.md`.
+
+| Phase | Scope | Exit criteria | Status |
+|---|---|---|---|
+| **0** Plan & scaffold | Docs (PRD, architecture, data model, API, roadmap, ADRs, open questions); monorepo; docker Postgres; Flask factory + `/health`; Next.js; lint/type/test tooling; CI. | Docs reviewed; `docker compose up` + both apps start; CI green; assumptions & questions listed. | 🟡 awaiting review |
+| **1** Foundation | Users, login (phone/email), JWT + rotating refresh cookie, admin password reset; roles/permissions seeded; `can()` + scoping; audit log; notifications; church settings; v0 design system port; app shell (bottom nav / sidebar, role-aware); Restricted screen; PWA manifest + icons; dev seed data; Playwright login smoke tests. | Each seeded role logs in and sees the right navigation; permission tests for every default role; design matches v0. | ⬜ |
+| **2** Members, households, departments | Members CRUD, list/search/filters, computed category; households; department tree, membership, leaders (derived scope); profile *Details*; pastoral notes (gated); deletion requests + anonymisation. | Leader sees only their departments' members (tested); secretary manages all; profile matches design. | ⬜ |
+| **3** Onboarding imports | Sheet import with mapping, normalisation, dedupe, review, undo; photo import with `ExtractionProvider` (mock + Anthropic), schema validation, flags, thumbnails, eval script + fixtures, cost limits. | Sample sheet and photo produce correct reviewed members; eval script prints accuracy; nothing saved without review. | ⬜ |
+| **4** Sunday services & gate | Job runner skeleton + cron tick; auto Sunday services; gate register UI with local cache; check-in/undo; visitor quick-add; live counts; offline queue + idempotent sync; close + summary; leader live view; early arrival; Sunday keep-warm. | Offline: 30 check-ins + 2 visitors sync with no duplicates (automated); two ushers → one record. | ⬜ |
+| **5** Department meetings | Schedules, auto meetings, register (Present/Late/Absent + reasons), guests, 48 h lock + audited edits, offline. | Recurring practice → offline register → syncs; locked registers reject edits without permission. | ⬜ |
+| **6** Dashboard, events, reports | `GET /dashboard` widget registry; church/department variants; switcher; small-team counts; events + calendar; monthly reports PDF/Excel; member *Attendance* tab. | Exact widget set per role asserted in API tests; exports open correctly. | ⬜ |
+| **7** Follow-up & visitors | Rules (visitor not returned, absent Sundays, meetings missed, membership suggestion, inactive, auto-close); visitors screen; follow-up logs; membership confirmation; notifications + Monday digest. | Frozen-time tests produce exactly the expected follow-ups; thresholds change behaviour. | ⬜ |
+| **8** Messaging (SMS) | Provider interface + Africa's Talking sandbox + mock; templates; audiences; scheduling; batching; delivery webhook; history; resend failed; balance; opt-out; automatic messages. | Sandbox send shows delivered/failed; no duplicate sends on retried ticks. | ⬜ |
+| **9** Finance | Collections with two-person verification; split permissions; monthly summaries; *Giving* tab; statements; audited individual views; Bishop notifications. | Same person can't count & verify; super admin & leaders 403 on finance; every individual view logged. | ⬜ |
+| **10** Forms | Builder; public form + QR; responses; Excel export; phone matching; approval flow. | Contact update applies only after approval; unmatched → new member. | ⬜ |
+| **11** Hardening & deploy | Security pass, rate limits, headers, validation, indexes, backups, Sentry, logs; Netlify/Render/Supabase deploy; GitHub Actions cron; `USER_GUIDE.md`. | Works on a real Android phone outdoors; Lighthouse PWA + a11y ≥ 90 on dashboard and gate. | ⬜ |
+
+**Later** (not scheduled): see `IDEAS.md`.

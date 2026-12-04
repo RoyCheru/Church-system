@@ -1,0 +1,161 @@
+# Data Model
+
+Version 0.1 · 2026-12-04. Refined from brief §5 plus owner answers. Tables are created in the phase that first needs them (column **Ph**).
+
+## Conventions
+- PK `id uuid` everywhere (client-generated for offline-created rows, ADR-007).
+- `created_at`, `updated_at timestamptz` (UTC) on every table unless noted; `deleted_at` on soft-deletable tables (members, departments, meetings, events, households, forms).
+- **Never hard-deleted:** `service_attendance`, `meeting_attendance`, `collections`, `audit_logs`.
+- Money `bigint` cents (KES). Phones `text` E.164. Enums as Postgres `text` + `CHECK` (easy to extend via migration).
+- Computed, never stored: member **category** (ADR-009), **visit_count**, attendance %, "present that Sunday" (ADR-013).
+
+## ERD
+
+```mermaid
+erDiagram
+  church_settings ||--o{ services : "service_times"
+  users }o--o| members : "is (optional)"
+  users ||--o{ user_roles : has
+  roles ||--o{ user_roles : grants
+  roles ||--o{ role_permissions : has
+  permissions ||--o{ role_permissions : in
+  user_roles ||--o{ user_role_departments : "scoped to"
+  departments ||--o{ user_role_departments : ""
+  users ||--o{ auth_sessions : has
+
+  households ||--o{ household_members : ""
+  members ||--o| household_members : ""
+  members ||--o{ members : "invited_by / guardian"
+  departments ||--o{ departments : "parent_id"
+  departments ||--o{ department_members : ""
+  members ||--o{ department_members : ""
+  departments ||--o{ department_leaders : ""
+  members ||--o{ department_leaders : ""
+  members ||--o{ pastoral_notes : ""
+
+  services ||--o{ service_attendance : ""
+  members ||--o{ service_attendance : ""
+  departments ||--o{ meeting_schedules : ""
+  meeting_schedules ||--o{ meetings : generates
+  meetings ||--o{ meeting_attendance : ""
+  members ||--o{ meeting_attendance : ""
+
+  members ||--o{ followups : ""
+  followups ||--o{ followup_logs : ""
+
+  services ||--o{ collections : ""
+  members ||--o{ collections : "named tithe"
+
+  import_batches ||--o{ import_rows : ""
+  import_batches ||--o{ import_pages : ""
+  import_rows }o--o| members : "resulting"
+
+  message_templates ||--o{ messages : ""
+  messages ||--o{ message_recipients : ""
+  members ||--o{ message_recipients : ""
+
+  events }o--o| departments : ""
+  forms ||--o{ form_fields : ""
+  forms ||--o{ form_responses : ""
+  form_responses ||--o{ form_answers : ""
+  form_responses }o--o| members : matched
+
+  users ||--o{ notifications : ""
+  users ||--o{ audit_logs : actor
+  members ||--o{ deletion_requests : ""
+```
+
+## Tables
+
+### Settings & platform
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `church_settings` | 1 | Singleton (`id` fixed). name, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id, sms_rate_cents, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles), import limits. |
+| `audit_logs` | 1 | actor_id → users (nullable for system/cron), action, entity, entity_id, before jsonb, after jsonb, ip, request_id, at. Index (entity, entity_id), (actor_id, at). Append-only. |
+| `notifications` | 1 | user_id, kind, title, body, link, read_at. Index (user_id, read_at). |
+| `jobs` | 4 | kind, `dedupe_key UNIQUE`, run_at, status (pending/running/done/failed), attempts, last_error, payload jsonb, locked_at. Index (status, run_at). |
+
+### Identity & permissions
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `users` | 1 | member_id → members (nullable; **required for leader users** so "My attendance" works — Q-04), email (unique, nullable), phone (unique, nullable, E.164), CHECK one of email/phone present, password_hash (argon2), is_active, last_login_at, must_change_password. |
+| `auth_sessions` | 1 | user_id, refresh_token_hash (unique), family_id, expires_at, revoked_at, user_agent, ip. Rotation + reuse detection (ADR-005). |
+| `roles` | 1 | name (unique), description, is_system (seeded; cannot be deleted, can be edited). |
+| `permissions` | 1 | key (unique, e.g. `members.view`), description, is_sensitive (`finance.*`, `pastoral_notes.*`). Seeded from code; new keys only by migration. |
+| `role_permissions` | 1 | role_id, permission_id. PK (role_id, permission_id). |
+| `user_roles` | 1 | user_id, role_id, scope (church/departments), granted_by, `derived_from_leadership bool` (ADR-010). |
+| `user_role_departments` | 1 | user_role_id, department_id. Scope includes descendants. |
+
+### People
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `members` | 2 | full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_given_at, consent_method (paper/verbal/form/app), `sms_opt_out bool`, source (manual/sheet/image/form/gate), import_batch_id, created_by, is_placeholder (the single "Removed member" row, ADR-014), anonymised_at, timestamps, deleted_at. Indexes: trigram on name_normalised, phone, (status). Dedupe key: name_normalised + phone. |
+| `households` | 2 | name, timestamps, deleted_at. |
+| `household_members` | 2 | household_id, member_id (unique — one household per member), relationship (parent/child/spouse/other). *(Replaces brief's `members.household_id` so the relationship label has a home.)* |
+| `departments` | 2 | name, parent_id (tree), description, active, timestamps, deleted_at. Unique (parent_id, name). |
+| `department_members` | 2 | member_id, department_id, role_in_department, joined_at, left_at. Unique active membership (member_id, department_id) where left_at is null. |
+| `department_leaders` | 2 | department_id, member_id, user_id (nullable until the member has a login), kind (leader/assistant). **Source of truth** for leader scope (ADR-010). |
+| `pastoral_notes` | 2 | member_id, body, author_id, created_at. Gated by `pastoral_notes.*`; reads audited. |
+| `deletion_requests` | 2 | member_id, requested_by, reason, status (pending/approved/rejected/completed), approved_by (Bishop), decided_at, completed_at (ADR-014). |
+
+### Sunday services
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `services` | 4 | date (Nairobi local), start_time, title, status (open/closed), opened_by, closed_by, closed_at, is_adhoc. Unique (date, start_time). |
+| `service_attendance` | 4 | id (client UUID), service_id, member_id, checked_in_at, checked_in_by, method (gate/early_arrival_by_leader), synced_at, undone_at (undo within open service; row kept, never deleted). **Unique (service_id, member_id)** (where undone_at is null). Index (member_id, checked_in_at). |
+
+### Department meetings
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `meeting_schedules` | 5 | department_id, title, type, weekday, time, venue, active. |
+| `meetings` | 5 | department_id, schedule_id, title, type (practice/fellowship/meeting/prayer/other), starts_at, venue, status (open/locked), created_by, locked_at, timestamps, deleted_at. Unique (schedule_id, starts_at). |
+| `meeting_attendance` | 5 | id (client UUID), meeting_id, member_id, status (present/late/absent), absence_reason (sick/travel/work/family/no_reason/other), note, is_guest, marked_by, marked_at. **Unique (meeting_id, member_id)**. CHECK absence_reason required when absent. |
+
+### Follow-up
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `followups` | 7 | kind (visitor_not_returned/member_absent_sundays/dept_meetings_missed/membership_suggestion), member_id, department_id, assigned_user_id or assigned_scope (church/department), status (open/closed), opened_at, closed_at, closed_reason (auto_returned/logged/dismissed/confirmed). **Unique open follow-up per (kind, member_id, department_id)** (partial index) → idempotent rules. |
+| `followup_logs` | 7 | followup_id, method (call/sms/visit/whatsapp), outcome, note, by_user, at. |
+
+### Finance
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `collections` | 9 | date, service_id, type (tithe/offering/thanksgiving/building_fund/special_seed), amount_cents (> 0), method (cash/mpesa), mpesa_ref (unique when present), member_id, counted_by, verified_by, verified_at, status (pending_verification/verified/rejected), note. **CHECK counted_by ≠ verified_by**; never deleted; edits audited. |
+
+### Imports
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `import_batches` | 3 | source (sheet/image), uploaded_by, status (processing/review/completed/failed/undone), counts jsonb, column_mapping jsonb (sheet), undo_deadline, created_at. |
+| `import_pages` | 3 | batch_id, file_key (storage), thumbnail_key, page_no, status, model, tokens/cost, error. *(Split from `file_urls[]` so each page has its own status and cost.)* |
+| `import_rows` | 3 | batch_id, page_id, raw jsonb, parsed fields (full_name, phone, location, gender, age_group), confidence jsonb, flags text[], decision (import/skip/merge), merge_member_id, resulting_member_id, crop_key. |
+
+### Messaging
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `message_templates` | 8 | name, channel, body (variables `{first_name}`, `{event}`, `{date}`), whatsapp_template_id. |
+| `messages` | 8 | channel (sms/whatsapp), audience jsonb, body, template_id, scheduled_for, status (draft/scheduled/sending/sent/failed), created_by, totals jsonb, source (manual/auto:kind). |
+| `message_recipients` | 8 | message_id, member_id, phone (blanked on anonymisation), status (queued/sent/delivered/failed), provider_message_id, failure_reason, cost_cents, `idempotency_key UNIQUE` (message_id + member_id), updated_at. |
+
+### Events & forms
+| Table | Ph | Columns / notes |
+|---|---|---|
+| `events` | 6 | title, department_id (null = whole church), starts_at, ends_at, venue, description, reminder rules jsonb, reminder_message_id, timestamps, deleted_at. |
+| `forms` | 10 | title, description, kind (general/contact_update), public_slug (unique), closes_at, created_by, deleted_at. |
+| `form_fields` | 10 | form_id, label, type (short_text/phone/choice/date/number/rating), options jsonb, required, position. |
+| `form_responses` | 10 | form_id, submitted_at, matched_member_id, review_status (pending/approved/rejected/converted), reviewed_by, ip_hash. |
+| `form_answers` | 10 | response_id, field_id, value. |
+
+## Rules expressed in the database
+| Rule | Enforcement |
+|---|---|
+| One check-in per member per service | partial unique index on `service_attendance` |
+| One mark per member per meeting | unique index on `meeting_attendance` |
+| Counter ≠ verifier | CHECK on `collections` + service check |
+| No duplicate sends | unique `message_recipients.idempotency_key` |
+| No duplicate follow-ups | partial unique index on open `followups` |
+| Idempotent jobs | unique `jobs.dedupe_key` |
+
+## Query helpers (shared, tested)
+- `sunday_presence` — view: (member_id, sunday_date) distinct over non-undone `service_attendance` joined to `services` (ADR-013).
+- `member_category(gender, age_group)` — SQL CASE used in filters and reports (ADR-009).
+- `department_subtree(department_id)` — recursive CTE used by scoping.
