@@ -2,9 +2,9 @@
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
-from app.authz.catalogue import PERMISSIONS, SYSTEM_ROLES, is_sensitive
+from app.authz.catalogue import PERMISSIONS, RESERVED_GRANT_KEYS, SYSTEM_ROLES, is_sensitive
 from app.extensions import db
 from app.models import ChurchSettings, Permission, Role, RolePermission
 
@@ -32,6 +32,18 @@ DEFAULT_RETENTION: dict[str, Any] = {
     "audit_log_years": 5,
     "register_photo_days": 90,
 }
+
+
+def _pin_reserved_keys() -> None:
+    """ADR-030: the grant keys belong to the Bishop role and nowhere else."""
+    bishop = db.session.scalar(select(Role).where(Role.system_key == "bishop"))
+    stray = delete(RolePermission).where(RolePermission.permission_key.in_(RESERVED_GRANT_KEYS))
+    if bishop is not None:
+        stray = stray.where(RolePermission.role_id != bishop.id)
+    db.session.execute(stray)
+    if bishop is not None:
+        for key in sorted(RESERVED_GRANT_KEYS - bishop.permission_keys):
+            bishop.permissions.append(RolePermission(permission_key=key))
 
 
 def sync_permissions() -> dict[str, int]:
@@ -62,6 +74,8 @@ def sync_permissions() -> dict[str, int]:
         role.permissions = [RolePermission(permission_key=k) for k in sorted(r.permissions)]
         db.session.add(role)
         created_roles += 1
+    db.session.flush()
+    _pin_reserved_keys()
 
     if db.session.get(ChurchSettings, 1) is None:
         db.session.add(

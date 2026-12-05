@@ -11,6 +11,7 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
@@ -151,3 +152,34 @@ class UserRoleDepartment(Base):
 
     user_role: Mapped[UserRole] = relationship(back_populates="departments")
     department: Mapped[Department] = relationship()
+
+
+class BishopHandover(UUIDPk, Timestamps, Base):
+    """Two-person Bishop handover (ADR-031)."""
+
+    __tablename__ = "bishop_handovers"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','confirmed','completed','rejected','cancelled')", name="status"
+        ),
+        Index(
+            "uq_bishop_handovers_open",
+            text("(true)"),
+            unique=True,
+            postgresql_where="status IN ('pending','confirmed')",
+        ),
+    )
+
+    from_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    to_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    note: Mapped[str | None] = mapped_column(Text)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    previous_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("roles.id", ondelete="SET NULL")
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    from_user: Mapped[User] = relationship(foreign_keys=[from_user_id])
+    to_user: Mapped[User] = relationship(foreign_keys=[to_user_id])

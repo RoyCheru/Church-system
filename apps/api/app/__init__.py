@@ -78,13 +78,31 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     from app.audit.routes import bp as audit_bp
     from app.auth.routes import bp as auth_bp
+    from app.bishop.routes import bp as bishop_bp
     from app.church.routes import bp as settings_bp
+    from app.departments.routes import bp as departments_bp
     from app.health import bp as health_bp
+    from app.households.routes import bp as households_bp
+    from app.members.deletion import bp as deletion_bp
+    from app.members.routes import bp as members_bp
     from app.notifications.routes import bp as notifications_bp
     from app.roles.routes import bp as roles_bp
     from app.users.routes import bp as users_bp
 
-    for bp in (health_bp, auth_bp, users_bp, roles_bp, settings_bp, notifications_bp, audit_bp):
+    for bp in (
+        health_bp,
+        auth_bp,
+        users_bp,
+        roles_bp,
+        settings_bp,
+        notifications_bp,
+        audit_bp,
+        bishop_bp,
+        members_bp,
+        deletion_bp,
+        households_bp,
+        departments_bp,
+    ):
         app.register_blueprint(bp)
 
     from app.cli import register_cli

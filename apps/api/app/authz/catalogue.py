@@ -40,6 +40,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     P("followups.manage", "Follow-up", "Log & manage follow-ups"),
     P("pastoral_notes.view", "Pastoral", "Read pastoral notes"),
     P("pastoral_notes.edit", "Pastoral", "Write pastoral notes"),
+    P("pastoral_notes.grant", "Pastoral", "Give or remove pastoral-note access (Bishop only)"),
     P("messages.send", "Messages", "Send SMS & WhatsApp"),
     P("messages.templates.manage", "Messages", "Manage message templates"),
     P("events.manage", "Events & forms", "Manage events"),
@@ -51,6 +52,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     P("finance.view_individual", "Finance", "View individual giving"),
     P("finance.record", "Finance", "Record collections"),
     P("finance.verify", "Finance", "Verify collections (second counter)"),
+    P("finance.grant", "Finance", "Give or remove finance access (Bishop only)"),
     P("settings.manage", "Administration", "Manage church settings"),
     P("roles.manage", "Administration", "Manage users & roles"),
     P("audit.view", "Administration", "View the audit log"),
@@ -69,6 +71,20 @@ def is_sensitive(key: str) -> bool:
 
 
 SENSITIVE_KEYS: frozenset[str] = frozenset(k for k in ALL_KEYS if is_sensitive(k))
+
+# ADR-030: only the Bishop grants finance / pastoral notes. These keys live on the Bishop role only;
+# the role editor can't move them and sync-permissions keeps them there.
+RESERVED_GRANT_KEYS: frozenset[str] = frozenset({"finance.grant", "pastoral_notes.grant"})
+
+
+def authority_for(key: str) -> str:
+    """The permission an actor needs (at church scope) to grant or remove a sensitive ``key``."""
+    if key.startswith("finance."):
+        return "finance.grant"
+    if key.startswith("pastoral_notes."):
+        return "pastoral_notes.grant"
+    return key  # members.approve_deletion: holders grant it (ADR-026)
+
 
 _LEADER = frozenset(
     {

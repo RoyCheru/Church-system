@@ -2,6 +2,7 @@
 
 from app.models.identity import (
     AuthSession,
+    BishopHandover,
     Permission,
     Role,
     RolePermission,
@@ -9,17 +10,33 @@ from app.models.identity import (
     UserRole,
     UserRoleDepartment,
 )
-from app.models.people import Department, DepartmentLeader, Member, normalise_name
+from app.models.people import (
+    DeletionRequest,
+    Department,
+    DepartmentLeader,
+    DepartmentMember,
+    Household,
+    HouseholdMember,
+    Member,
+    PastoralNote,
+    normalise_name,
+)
 from app.models.platform import AuditLog, ChurchSettings, Notification
 
 __all__ = [
     "AuditLog",
     "AuthSession",
+    "BishopHandover",
     "ChurchSettings",
+    "DeletionRequest",
     "Department",
     "DepartmentLeader",
+    "DepartmentMember",
+    "Household",
+    "HouseholdMember",
     "Member",
     "Notification",
+    "PastoralNote",
     "Permission",
     "Role",
     "RolePermission",

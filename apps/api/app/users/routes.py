@@ -17,6 +17,7 @@ from app.authz.catalogue import SENSITIVE_KEYS
 from app.authz.core import invalidate_permissions_cache
 from app.authz.grants import announce_sensitive_change, check_role_assignment
 from app.authz.leadership import sync_leadership_for_user
+from app.bishop.service import ensure_bishop_remains
 from app.common.http import current_user, paginate, parse_body, parse_uuid, require
 from app.common.phone import normalise_phone
 from app.errors import ApiError, conflict, forbidden, not_found
@@ -211,9 +212,7 @@ def invite_user() -> tuple[dict[str, Any], int]:
         )
         db.session.add(member)
         db.session.flush()
-        audit.record(
-            "member.created", "member", member.id, after={"full_name": name, "via": "invite"}
-        )
+        audit.record("member.created", "member", member.id, after={"via": "invite"})
 
     temp = temporary_password()
     user = User(
@@ -271,6 +270,7 @@ def deactivate(user_id: str) -> dict[str, Any]:
     user = _get_user(user_id)
     if user.id == actor.id:
         raise forbidden("You cannot deactivate your own account.")
+    ensure_bishop_remains([user.id])
     user.is_active = False
     sessions.revoke_all(user.id)
     audit.record("user.deactivated", "user", user.id)

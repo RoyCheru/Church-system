@@ -5,6 +5,7 @@ All demo users share the password in DEMO_PASSWORD. Emails use the reserved .tes
 
 import random
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import select
 
@@ -12,7 +13,19 @@ from app.auth.passwords import hash_password
 from app.authz.leadership import assign_leader
 from app.authz.seed import sync_permissions
 from app.extensions import db
-from app.models import Department, Member, Role, User, UserRole, normalise_name
+from app.models import (
+    Department,
+    DepartmentLeader,
+    DepartmentMember,
+    Household,
+    HouseholdMember,
+    Member,
+    PastoralNote,
+    Role,
+    User,
+    UserRole,
+    normalise_name,
+)
 
 DEMO_PASSWORD = "Demo-pass-2026"  # noqa: S105 - dev-only, documented
 
@@ -142,10 +155,123 @@ def _member(name: str, gender: str, age_group: str, phone: str | None, location:
     )
 
 
+# Phase 2: other departments get leaders without logins (no derived role is created).
+EXTRA_LEADERS = {
+    "Children's Ministry": "Esther Wambui",
+    "Youth": "Lucy Njoki",
+    "Elders": "John Mwangi",
+    "Protocol & Ushering": "George Waweru",
+    "Women's Fellowship": "Faith Akinyi",
+    "Men's Fellowship": "Peter Kamau",
+    "Technical Team": "Brian Otieno",
+    "Choir": "Mary Wanjiku",
+    "Instrumentalists": "Kevin Ochieng",
+}
+
+
+def _by_name() -> dict[str, Member]:
+    return {m.full_name: m for m in db.session.scalars(select(Member))}
+
+
+def seed_people_extras() -> str:
+    """Phase 2 demo data. Runs once (skips if any department membership exists)."""
+    if db.session.scalar(select(DepartmentMember.id).limit(1)) is not None:
+        return "Phase 2 demo data already present."
+    rng = random.Random(7)  # noqa: S311 - deterministic demo data
+    depts = {
+        d.name: d
+        for d in db.session.scalars(select(Department).where(Department.deleted_at.is_(None)))
+    }
+    people = _by_name()
+    adults = [m for m in people.values() if m.age_group == "adult" and m.status == "member"]
+    adult_depts = [n for n in depts if n not in {"Children's Ministry", "Praise & Worship"}]
+
+    def join(member: Member, dept_name: str, role: str | None = None) -> None:
+        if dept_name in depts:
+            db.session.add(
+                DepartmentMember(
+                    member_id=member.id,
+                    department_id=depts[dept_name].id,
+                    role_in_department=role,
+                    joined_at=date(2024, rng.randint(1, 12), rng.randint(1, 28)),
+                )
+            )
+
+    for m in adults:
+        fellowship = "Men's Fellowship" if m.gender == "male" else "Women's Fellowship"
+        join(m, fellowship)
+        extra = rng.choice([d for d in adult_depts if "Fellowship" not in d])
+        join(m, extra)
+    for m in people.values():
+        if m.age_group == "child":
+            join(m, "Children's Ministry")
+    for name in ("Daniel Gitau", "Grace Wanjiru", "Mary Wanjiku", "Lucy Njoki"):
+        if name in people:
+            join(people[name], "Choir", "Lead vocals" if name == "Grace Wanjiru" else None)
+    for name in ("Kevin Ochieng", "Eric Omondi", "Dennis Kiplagat"):
+        if name in people:
+            join(people[name], "Instrumentalists", "Keyboard" if name == "Eric Omondi" else None)
+    db.session.flush()
+
+    for dept_name, person in EXTRA_LEADERS.items():
+        if dept_name in depts and person in people:
+            exists = db.session.scalar(
+                select(DepartmentLeader.id).where(
+                    DepartmentLeader.department_id == depts[dept_name].id,
+                    DepartmentLeader.member_id == people[person].id,
+                )
+            )
+            if exists is None:
+                assign_leader(depts[dept_name].id, people[person].id, "leader", actor=None)
+
+    # Households from guardian links.
+    for guardian_name, family in (
+        ("Peter Kamau", "Kamau family"),
+        ("Esther Wambui", "Wambui family"),
+    ):
+        guardian = people.get(guardian_name)
+        if guardian is None:
+            continue
+        hh = Household(name=family)
+        db.session.add(hh)
+        db.session.flush()
+        db.session.add(
+            HouseholdMember(household_id=hh.id, member_id=guardian.id, relation="parent")
+        )
+        child_name = "Brian Kamau Jr" if guardian_name == "Peter Kamau" else "Ivy Wambui"
+        child = people.get(child_name)
+        if child is not None:
+            child.guardian_member_id = guardian.id
+            db.session.add(
+                HouseholdMember(household_id=hh.id, member_id=child.id, relation="child")
+            )
+
+    grace = people.get("Grace Wanjiru")
+    visitor = people.get("Diana Jeptoo")
+    if grace is not None and visitor is not None:
+        visitor.invited_by_member_id = grace.id
+        visitor.first_visit_date = date(2026, 11, 22)
+    for name in ("Kelvin Mutiso", "Collins Barasa", "Winnie Nekesa"):
+        if name in people:
+            people[name].first_visit_date = date(2026, 11, rng.randint(1, 29))
+    bishop = db.session.scalar(select(User).where(User.email == "bishop@demo.bhma.test"))
+    if grace is not None:
+        db.session.add(
+            PastoralNote(
+                member_id=grace.id,
+                body="Leads the Tuesday prayer meeting. Happy to mentor new visitors in the "
+                "women's fellowship.",
+                author_id=bishop.id if bishop else None,
+            )
+        )
+    db.session.commit()
+    return "Seeded Phase 2 demo data (department members, leaders, households, a pastoral note)."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
-        return "Demo data already present — nothing to do."
+        return "Demo users already present. " + seed_people_extras()
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
     pw = hash_password(DEMO_PASSWORD)
     roles = {r.system_key: r for r in db.session.scalars(select(Role)) if r.system_key}
@@ -185,6 +311,7 @@ def seed_demo() -> str:
             rng.choice(LOCATIONS),
         )
         v.status, v.consent_status, v.source = "visitor", "pending", "gate"
+        v.consent_method = None
         db.session.add(v)
 
     admin = User(email=SUPERADMIN_EMAIL, password_hash=pw)
@@ -206,4 +333,7 @@ def seed_demo() -> str:
             assign_leader(depts[dept_name].id, member.id, kind, actor=None)
     db.session.commit()
     total = len(adults) + len(CHILDREN) + 4 + len(DEMO_USERS)
-    return f"Seeded {len(depts)} departments, {total} members, {len(DEMO_USERS) + 1} users."
+    extras = seed_people_extras()
+    return (
+        f"Seeded {len(depts)} departments, {total} members, {len(DEMO_USERS) + 1} users. {extras}"
+    )

@@ -14,7 +14,8 @@ from app.authz.seed import sync_permissions
 from app.common.phone import normalise_phone
 from app.config import Settings
 from app.extensions import db
-from app.models import Member, Role, RolePermission, User, UserRole, normalise_name
+from app.models import BishopHandover, Member, Role, RolePermission, User, UserRole, normalise_name
+from app.notifications.service import bishop_user_ids, church_scope_user_ids, notify
 
 
 def _password(value: str | None) -> str:
@@ -80,6 +81,11 @@ def register_cli(app: Flask) -> None:
         role = db.session.scalar(select(Role).where(Role.system_key == role_key))
         if role is None:
             raise click.ClickException(f"No system role {role_key!r}.")
+        if role_key == "bishop" and bishop_user_ids():
+            raise click.ClickException(
+                "There is already an active Bishop. Use Hand over Bishop role in the app, "
+                "or `flask emergency-bishop` if the Bishop is unavailable (ADR-031)."
+            )
         member = Member(
             full_name=full_name,
             name_normalised=normalise_name(full_name),
@@ -145,6 +151,61 @@ def register_cli(app: Flask) -> None:
         )
         db.session.commit()
         click.echo(f"Granted {perm} to {user.display_name}.")
+
+    @app.cli.command("emergency-bishop")
+    @click.option("--to", "to_identifier", required=True, help="New Bishop's email or phone")
+    @click.option("--reference", required=True, help="Reference of the leadership's written letter")
+    @click.option("--by", "by_identifier", required=True, help="Super Admin's email or phone")
+    @click.option(
+        "--password", envvar="BHMA_SUPERADMIN_PASSWORD", help="Super Admin password (prompted)."
+    )
+    def emergency_bishop(
+        to_identifier: str, reference: str, by_identifier: str, password: str | None
+    ) -> None:
+        """Emergency only (ADR-031): move the Bishop role when the Bishop is unavailable."""
+        from app.auth.passwords import verify_password
+        from app.auth.routes import find_user_by_identifier
+        from app.authz.core import compute_permissions
+        from app.bishop.service import transfer_bishop
+
+        reference = reference.strip()
+        if len(reference) < 3:
+            raise click.ClickException("--reference must identify the written letter.")
+        by = find_user_by_identifier(by_identifier)
+        if by is None or not by.is_active or "super_admin" not in compute_permissions(by).role_keys:
+            raise click.ClickException("--by must be an active Super Admin.")
+        pw = password or getpass.getpass(f"Password for {by.display_name}: ")
+        if not verify_password(by.password_hash, pw):
+            raise click.ClickException("Wrong password.")
+        to = find_user_by_identifier(to_identifier)
+        if to is None or not to.is_active or to.member_id is None:
+            raise click.ClickException("--to must be an active user linked to a member.")
+        previous = bishop_user_ids() - {to.id}
+        transfer_bishop(previous, to, by)
+        for h in db.session.scalars(
+            select(BishopHandover).where(BishopHandover.status.in_(("pending", "confirmed")))
+        ):
+            h.status = "cancelled"
+        audit.record(
+            "bishop.emergency_transfer",
+            "user",
+            to.id,
+            after={
+                "reference": reference,
+                "previous_bishop_user_ids": sorted(str(u) for u in previous),
+            },
+            actor=by,
+        )
+        notify(
+            church_scope_user_ids() | {to.id} | previous,
+            "bishop_emergency_transfer",
+            "Bishop role changed (emergency)",
+            f"{to.display_name} is now the Bishop, on the authority of letter {reference}. "
+            f"Run on the server by {by.display_name}.",
+            link="/settings",
+        )
+        db.session.commit()
+        click.echo(f"{to.display_name} is now the Bishop (reference {reference}).")
 
     @app.cli.command("seed-demo")
     def seed_demo_cmd() -> None:
