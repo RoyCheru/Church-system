@@ -33,7 +33,7 @@ def test_super_admin_cannot_add_finance_to_any_role(client: FlaskClient, auth: A
         headers=auth(admin),
     )
     assert res.status_code == 403
-    assert res.get_json()["error"]["details"]["permissions"] == ["finance.view_totals"]
+    assert res.get_json()["error"]["details"]["permissions"] == ["finance.grant"]
 
 
 def test_super_admin_cannot_create_role_with_sensitive_permission(
@@ -66,7 +66,8 @@ def test_super_admin_cannot_give_themselves_bishop(client: FlaskClient, auth: Au
         json={"role_id": str(role("bishop").id)},
         headers=auth(admin),
     )
-    assert res.status_code == 403
+    assert res.status_code == 409
+    assert res.get_json()["error"]["code"] == "bishop_handover_required"
 
 
 def test_bishop_assigns_treasurer_and_is_notified_and_audited(
@@ -157,20 +158,14 @@ def test_revoking_sensitive_role_needs_a_holder(client: FlaskClient, auth: Auth)
     assert len(_bishop_notifications(bishop)) == 1
 
 
-def test_treasurer_may_pass_on_only_what_they_hold(client: FlaskClient, auth: Auth) -> None:
-    """Holder rule taken literally: a treasurer holds record+verify, so may grant the role."""
+def test_treasurer_cannot_pass_on_finance(client: FlaskClient, auth: Auth) -> None:
+    """Q-18 / ADR-030: holding finance.record/verify no longer allows granting them."""
     treasurer = make_user("treasurer")
     target = make_user()
-    ok = client.post(
+    res = client.post(
         f"/api/v1/users/{target.id}/roles",
         json={"role_id": str(role("treasurer").id)},
         headers=auth(treasurer),
     )
-    assert ok.status_code == 201
-    other = make_user()
-    denied = client.post(
-        f"/api/v1/users/{other.id}/roles",
-        json={"role_id": str(role("bishop").id)},
-        headers=auth(treasurer),
-    )
-    assert denied.status_code == 403
+    assert res.status_code == 403
+    assert res.get_json()["error"]["details"]["permissions"] == ["finance.grant"]

@@ -7,7 +7,16 @@ from sqlalchemy import select
 
 from app.auth.passwords import hash_password
 from app.extensions import db
-from app.models import Department, Member, Role, User, UserRole, UserRoleDepartment, normalise_name
+from app.models import (
+    Department,
+    DepartmentMember,
+    Member,
+    Role,
+    User,
+    UserRole,
+    UserRoleDepartment,
+    normalise_name,
+)
 
 PASSWORD = "Correct-horse-1"  # noqa: S105
 _seq = itertools.count(1)
@@ -27,21 +36,34 @@ def role(system_key: str) -> Role:
     return r
 
 
-def make_member(name: str | None = None, gender: str = "male", **kw: object) -> Member:
+def make_member(
+    name: str | None = None,
+    gender: str = "male",
+    departments: list[Department] | None = None,
+    **kw: object,
+) -> Member:
     n = next(_seq)
     name = name or f"Member {n}"
-    m = Member(
-        full_name=name,
-        name_normalised=normalise_name(name),
-        gender=gender,
-        age_group="adult",
-        status="member",
-        source="manual",
-        **kw,
-    )
+    fields: dict[str, object] = {"age_group": "adult", "status": "member", "source": "manual"}
+    fields.update(kw)
+    m = Member(full_name=name, name_normalised=normalise_name(name), gender=gender, **fields)
     db.session.add(m)
+    db.session.flush()
+    for d in departments or []:
+        db.session.add(DepartmentMember(member_id=m.id, department_id=d.id))
     db.session.commit()
     return m
+
+
+def leader_of(dept: Department, kind: str = "leader") -> User:
+    """A user who leads ``dept`` through department_leaders (derived scope, ADR-010)."""
+    from app.authz.leadership import assign_leader
+
+    user = make_user()
+    assert user.member_id is not None
+    assign_leader(dept.id, user.member_id, kind, actor=None)
+    db.session.commit()
+    return user
 
 
 def make_department(name: str | None = None, parent: Department | None = None) -> Department:

@@ -18,6 +18,8 @@ def test_sensitive_set_matches_adrs() -> None:
         "pastoral_notes.view",
         "pastoral_notes.edit",
         "members.approve_deletion",
+        "finance.grant",
+        "pastoral_notes.grant",
     } == SENSITIVE_KEYS
 
 

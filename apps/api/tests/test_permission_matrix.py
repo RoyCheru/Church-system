@@ -1,4 +1,4 @@
-"""Every default role against every Phase 1 endpoint (server-side enforcement)."""
+"""Every default role against every Phase 1 and Phase 2 endpoint (server-side enforcement)."""
 
 from collections.abc import Callable
 
@@ -7,7 +7,7 @@ from flask.testing import FlaskClient
 
 from app.models import User
 from tests.conftest import Headers
-from tests.factories import make_department, make_user
+from tests.factories import make_department, make_member, make_user
 
 ROLES = [
     "super_admin",
@@ -20,6 +20,9 @@ ROLES = [
 ]
 ALL = set(ROLES)
 ROLE_ADMIN_VIEW = {"super_admin", "bishop", "treasurer"}  # roles.manage or a sensitive perm
+LEADERS = {"department_leader", "assistant_department_leader"}
+VIEWERS = {"super_admin", "bishop", "secretary", *LEADERS}  # members.view (ushers: ADR-012)
+EDITORS = {"bishop", "secretary"}  # members.edit
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -40,6 +43,36 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("POST", "/api/v1/roles", {"super_admin"}),
     ("DELETE", "/api/v1/roles/{missing}", {"super_admin"}),
     ("GET", "/api/v1/audit-logs", {"super_admin", "bishop"}),
+    # Phase 2: members
+    ("GET", "/api/v1/members", VIEWERS),
+    ("GET", "/api/v1/members/locations", VIEWERS),
+    ("GET", "/api/v1/members/{member}", VIEWERS),
+    ("POST", "/api/v1/members", EDITORS),
+    ("GET", "/api/v1/members/duplicates", EDITORS),
+    ("PATCH", "/api/v1/members/{member}", EDITORS),
+    ("DELETE", "/api/v1/members/{missing}", EDITORS),
+    ("POST", "/api/v1/members/{member}/confirm-membership", EDITORS),
+    ("POST", "/api/v1/members/{member}/consent", EDITORS),
+    ("GET", "/api/v1/members/{member}/pastoral-notes", {"bishop"}),
+    ("POST", "/api/v1/members/{member}/pastoral-notes", {"bishop"}),
+    ("GET", "/api/v1/members/{member}/export", EDITORS),
+    ("POST", "/api/v1/members/{member}/deletion-requests", EDITORS),
+    ("GET", "/api/v1/deletion-requests", EDITORS),
+    ("POST", "/api/v1/deletion-requests/{missing}/approve", {"bishop"}),
+    ("POST", "/api/v1/deletion-requests/{missing}/reject", {"bishop"}),
+    # Phase 2: households and departments
+    ("GET", "/api/v1/households", EDITORS),
+    ("POST", "/api/v1/households", EDITORS),
+    ("GET", "/api/v1/departments", VIEWERS),
+    ("GET", "/api/v1/departments/{missing}", VIEWERS),
+    ("POST", "/api/v1/departments", EDITORS),
+    ("PATCH", "/api/v1/departments/{missing}", EDITORS),
+    ("POST", "/api/v1/departments/{missing}/members", EDITORS),
+    ("POST", "/api/v1/departments/{missing}/leaders", EDITORS),
+    # Phase 2: Bishop handover (ADR-031)
+    ("GET", "/api/v1/bishop-handovers", {"bishop", "super_admin"}),
+    ("POST", "/api/v1/bishop-handovers", {"bishop"}),
+    ("POST", "/api/v1/bishop-handovers/{missing}/confirm", {"super_admin"}),
 ]
 
 
@@ -50,9 +83,12 @@ def test_permission_matrix(
     scoped = role_key in {"department_leader", "assistant_department_leader"}
     user = make_user(role_key, departments=[make_department()] if scoped else None)
     other = make_user()
+    member = make_member()
     h = auth(user)
     for method, template, allowed in MATRIX:
-        path = template.format(other=other.id, missing="00000000-0000-0000-0000-000000000000")
+        path = template.format(
+            other=other.id, member=member.id, missing="00000000-0000-0000-0000-000000000000"
+        )
         res = client.open(path, method=method, json={}, headers=h)
         if role_key in allowed:
             assert res.status_code != 403, f"{role_key} should reach {method} {path}"
@@ -65,6 +101,7 @@ def test_anonymous_gets_401_everywhere(client: FlaskClient) -> None:
     for method, template, _ in MATRIX:
         path = template.format(
             other="00000000-0000-0000-0000-000000000000",
+            member="00000000-0000-0000-0000-000000000000",
             missing="00000000-0000-0000-0000-000000000000",
         )
         assert client.open(path, method=method, json={}).status_code == 401, path
