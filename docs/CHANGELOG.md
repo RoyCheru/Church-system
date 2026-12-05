@@ -13,7 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 - **CLI:** `flask eval-extraction [--provider mock|anthropic]` prints accuracy per field over the 12 synthetic register pages.
 - **Database:** migration 0004 (`import_batches`, `import_pages`, `import_rows`, `members.import_batch_id`).
 - **Web:** import hub with past imports and undo, sheet and photo upload pages (camera on phones), the review screen (cards on phones, table on desktop, page thumbnails, column mapping, sticky save bar), import links in the Members add menu.
-- **Tests:** 227 pytest (parsing table, review rules, commit, merge, undo window with frozen time, extraction failures, limits, storage signatures, permission matrix), 52 Vitest, 40 Playwright (desktop + Pixel 7).
+- **Tests:** 237 pytest (parsing table, review rules, commit, merge, undo window with frozen time, extraction failures, limits, storage signatures, permission matrix), 52 Vitest, 40 Playwright (desktop + Pixel 7).
 
 ### Changed — Phase 3
 - Anonymising a member also clears their import rows.

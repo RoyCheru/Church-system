@@ -118,7 +118,7 @@ All exit criteria are met:
 - **Eval script:** `flask eval-extraction --provider mock` prints accuracy per field: 197 people, 95.0% overall. The mock answers include deliberate reading mistakes, so the scoring itself is exercised.
 - **Nothing saved without review:** members are untouched until commit, and commit returns 409 while any row needs review or any page is pending. Undo works within 24 hours and is refused after (frozen-time test).
 - **Checks:** `make check` is green; migrations run up, down and up again on an empty database; `alembic check` reports no drift.
-- **Test counts:** 227 pytest, 52 Vitest, 40 Playwright (4 desktop-only settings tests skipped on mobile, as before).
+- **Test counts:** 237 pytest, 52 Vitest, 40 Playwright (4 desktop-only settings tests skipped on mobile, as before).
 
 ### Deviations from the plan
 - **Page images** are served through short-lived signed URLs from the storage provider: Supabase signed URLs, or `/api/v1/files/{key}?expires=&sig=` for mock storage. The planned `/imports/{id}/pages/{n}/image` route was dropped. The review screen refreshes the view every 8 minutes, because the URLs last 10.
@@ -129,7 +129,7 @@ All exit criteria are met:
 - **Row crops** (`crop_key` in the earlier data model) were not built. The model doesn't return reliable row positions; the whole page is shown instead.
 
 ### Not verified live
-- **The Anthropic provider** is tested only with a fake client (request shape, schema failures, refusals, token counts). It has not been run against the real API, because there is no key in this environment.
+- **The Anthropic provider** is tested only with a fake client (request shape, schema failures, refusals, cut-off answers, API errors, token counts). It has not been run against the real API, because there is no key in this environment.
 - **The Supabase storage provider** is tested with a fake HTTP transport only.
 - **Accuracy on real handwriting is unknown.** The 12 synthetic pages use printed fonts with noise. They are not real handwriting. Two or three consented real photos (ADR-017) are needed to measure it with `--provider anthropic`.
 
