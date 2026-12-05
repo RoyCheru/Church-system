@@ -4,6 +4,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 3 (2026-12-05)
+- **Sheet import:** CSV (UTF-8, BOM, Windows-1252; delimiter detected) and XLSX. Header row and columns found automatically from English and Swahili names, and the mapping can be changed. Section headings (MEN, WANAWAKE, WATOTO…) set gender and age group for the rows below. Limits: 5 MB, 2,000 rows.
+- **Photo import:** register photos stored privately (original, 1600 px copy, 480 px thumbnail), read one page per request (ADR-034) through `ExtractionProvider` (mock, or Anthropic with a strict JSON schema validated by Pydantic). Failed pages save no rows and can be retried. Limits: 10 pages per import and 50 per day, editable in church settings.
+- **Review:** every row editable; errors (no name, unreadable phone, unknown gender or age group), guesses that must be confirmed, low confidence, duplicates of existing members and within the batch. Nothing is written to `members` until "Import N members", which is blocked while anything needs review. Duplicates can be skipped, added anyway, or merged (fills only empty fields).
+- **Undo** within 24 hours removes only members nobody has touched since (ADR-033); merged fields are restored. Imports can also be discarded before saving.
+- **Storage:** `StorageProvider` (mock files with signed URLs in dev; Supabase private bucket) behind an interface; `/api/v1/files/...` serves mock files for a valid signature only.
+- **CLI:** `flask eval-extraction [--provider mock|anthropic]` prints accuracy per field over the 12 synthetic register pages.
+- **Database:** migration 0004 (`import_batches`, `import_pages`, `import_rows`, `members.import_batch_id`).
+- **Web:** import hub with past imports and undo, sheet and photo upload pages (camera on phones), the review screen (cards on phones, table on desktop, page thumbnails, column mapping, sticky save bar), import links in the Members add menu.
+- **Tests:** 227 pytest (parsing table, review rules, commit, merge, undo window with frozen time, extraction failures, limits, storage signatures, permission matrix), 52 Vitest, 40 Playwright (desktop + Pixel 7).
+
+### Changed — Phase 3
+- Anonymising a member also clears their import rows.
+- `PATCH /settings` accepts `import_limits`.
+
 ### Added — Phase 2 (2026-12-05)
 - **Members API:** scoped list with search (name, location, phone with contacts permission), category/status/department/location filters and header counts; create/edit with duplicate warning; soft delete; confirm membership; consent; pastoral notes (gated, reads audited, author-only edits); per-member data export (audited).
 - **Delete-on-request:** request → Bishop approves or rejects → member anonymised in place (ADR-032). Member audit entries never contain personal values.

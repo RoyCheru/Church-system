@@ -126,9 +126,11 @@ erDiagram
 ### Imports
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `import_batches` | 3 | source (sheet/image), uploaded_by, status (processing/review/completed/failed/undone), counts jsonb, column_mapping jsonb (sheet), undo_deadline, created_at. |
-| `import_pages` | 3 | batch_id, file_key (storage), thumbnail_key, page_no, status, model, tokens/cost, error. *(Split from `file_urls[]` so each page has its own status and cost.)* |
-| `import_rows` | 3 | batch_id, page_id, raw jsonb, parsed fields (full_name, phone, location, gender, age_group), confidence jsonb, flags text[], decision (import/skip/merge), merge_member_id, resulting_member_id, crop_key. |
+| `import_batches` | 3 | source (sheet/image), status (reading/review/completed/undone/failed/cancelled), filename, uploaded_by, `options jsonb` (status, department_id), `grid jsonb` + header_row + `mapping jsonb` (sheets; grid cleared at commit), `notes jsonb`, `counts jsonb`, committed_at/by, undone_at/by, timestamps. Undo window = committed_at + 24 h (ADR-033). |
+| `import_pages` | 3 | batch_id, page_no (unique per batch), status (pending/done/failed), error, original_key / image_key (≤ 1600 px) / thumb_key (≤ 480 px) in private storage, sha256, headings, attempts (≤ 3), read_at, model, input/output tokens. Per-day limit counts `read_at` in the Nairobi day. |
+| `import_rows` | 3 | batch_id, page_id, row_no, `raw jsonb` (cleared at commit), full_name, phone_raw, phone (E.164), location, gender + gender_raw, age_group, birth_year, section_heading, notes, confidence + field_confidence, `guessed text[]` + confirmed, duplicate_member_id / duplicate_row_no, decision (import/skip/merge), resulting_member_id, merged_fields (with previous values, for undo). Personal fields cleared when the member is anonymised (ADR-032). |
+
+`members.import_batch_id` → `import_batches` (SET NULL).
 
 ### Messaging
 | Table | Ph | Columns / notes |

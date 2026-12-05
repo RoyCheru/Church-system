@@ -93,17 +93,23 @@ Scoping: `members.view` decides who is visible. Church scope sees everyone; a de
 | POST | `/bishop-handovers/{id}/confirm` · `/reject` | a Super Admin who is neither Bishop in the handover |
 | POST | `/bishop-handovers/{id}/place-previous` | the new Bishop — `{role_id \| null}`: any church-wide role except Bishop and Super Admin |
 
-## Imports (Phase 3)
-| Method | Path | Permission |
+## Imports (Phase 3) ✅
+Every route needs `members.import` at church scope. Importing with status `member` also needs `members.approve_membership`. Each write returns the full view `{batch, pages, rows, summary, limits, mapping?, undo?}`.
+
+| Method | Path | Notes |
 |---|---|---|
-| POST | `/imports/sheet` (multipart) | `members.import` |
-| POST | `/imports/photo` (multipart, 1..N pages) | `members.import` |
-| GET | `/imports` · `/imports/{id}` | `members.import` |
-| PATCH | `/imports/{id}/mapping` | `members.import` |
-| GET/PATCH | `/imports/{id}/rows` · `/imports/{id}/rows/{row_id}` | `members.import` |
-| POST | `/imports/{id}/commit` | `members.import` |
-| POST | `/imports/{id}/undo` (≤ 24 h) | `members.import` |
-| GET | `/imports/{id}/pages/{page_id}/thumbnail` (signed URL) | `members.import` |
+| GET | `/imports` | History, newest first, with undo availability. |
+| POST | `/imports/sheet` | Multipart `file` (.csv/.xlsx, ≤ 5 MB, ≤ 2,000 rows), `status` (member/visitor), optional `department_id`. Parsed straight away. |
+| POST | `/imports/photo` | Multipart `files` (JPEG/PNG/WebP, ≤ 15 MB each, ≤ pages-per-batch limit), same options. Pages start `pending`. |
+| GET | `/imports/{id}` | The review view. Page images are short-lived signed URLs (10 min). |
+| PUT | `/imports/{id}/mapping` | `{columns: {"0": "full_name" \| … \| "ignore"}, header_row}`. Rebuilds the rows; edits are lost. Sheets only. |
+| POST | `/imports/{id}/pages/{n}/read` | Reads one page (ADR-034). At most 3 attempts per page; 429 `daily_page_limit` past the per-day limit. Schema-invalid output marks the page failed and saves no rows. |
+| PATCH | `/imports/{id}/rows/{row_id}` | Edit `full_name, phone, location, gender, age_group, birth_year`; `decision` (import/skip/merge); `confirm: true` accepts guesses. |
+| POST | `/imports/{id}/skip-duplicates` | Sets every duplicate row to skip. |
+| POST | `/imports/{id}/commit` | 409 `import_not_ready` while a row needs review or a page is still pending. Creates members in one transaction. |
+| POST | `/imports/{id}/undo` | Within 24 h of commit (ADR-033). Reports `removed` and the people `kept`. |
+| POST | `/imports/{id}/cancel` | Discards a batch that isn't committed. |
+| GET | `/files/{key}?expires=&sig=` | Mock storage only: serves a stored file for a valid HMAC signature. No login (the signature is the permission). |
 
 ## Services & gate (Phase 4)
 | Method | Path | Permission |

@@ -35,6 +35,19 @@ Every demo account's password is `Demo-pass-2026`. The demo data refuses to load
 ### End-to-end tests
 Start the API (`make api-dev`) and a production build of the web app (`pnpm build && pnpm start`), then run `pnpm test:e2e` in `apps/web`. The first time, install the browser with `pnpm exec playwright install chromium`.
 
+### Imports (sheet and register photos)
+Dev and tests use mock providers: photos are stored under `apps/api/var/storage` and "read" from fixture answers. To read real photos, set in `apps/api/.env`:
+```bash
+EXTRACTION_PROVIDER=anthropic
+ANTHROPIC_API_KEY=...            # server only
+STORAGE_PROVIDER=supabase        # private bucket; SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET
+```
+Measure reading accuracy on the synthetic register pages (or your own in `apps/api/tests/fixtures/registers/private/`, git-ignored):
+```bash
+cd apps/api && uv run flask --app wsgi eval-extraction --provider mock       # or anthropic (costs money)
+```
+Real register photos never go in git.
+
 ### Creating real accounts (production)
 ```bash
 flask --app wsgi sync-permissions
