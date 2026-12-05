@@ -92,10 +92,15 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshing;
 }
 
-type Options = Omit<RequestInit, "body"> & { json?: unknown; withCredentials?: boolean };
+type Options = Omit<RequestInit, "body"> & {
+  json?: unknown;
+  /** Multipart upload; the browser sets the boundary header. */
+  form?: FormData;
+  withCredentials?: boolean;
+};
 
 export async function api<T>(path: string, options: Options = {}, retried = false): Promise<T> {
-  const { json, withCredentials, headers, ...rest } = options;
+  const { json, form, withCredentials, headers, ...rest } = options;
   const h = new Headers(headers);
   if (json !== undefined) h.set("Content-Type", "application/json");
   if (accessToken) h.set("Authorization", `Bearer ${accessToken}`);
@@ -104,7 +109,7 @@ export async function api<T>(path: string, options: Options = {}, retried = fals
     res = await fetch(`${API_URL}${path}`, {
       ...rest,
       headers: h,
-      body: json !== undefined ? JSON.stringify(json) : undefined,
+      body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
       credentials: withCredentials ? "include" : "same-origin",
     });
   } catch {

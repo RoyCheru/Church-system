@@ -9,6 +9,8 @@ import type {
   DepartmentDetail,
   DepartmentTree,
   HandoverState,
+  ImportHistory,
+  ImportView,
   MemberDetail,
   MemberList,
   Page,
@@ -35,6 +37,8 @@ export const qk = {
   department: (id: string) => ["departments", id] as const,
   deletionRequests: ["deletion-requests"] as const,
   handovers: ["bishop-handovers"] as const,
+  imports: ["imports"] as const,
+  importBatch: (id: string) => ["imports", id] as const,
 };
 
 export function useChurchSettings() {
@@ -165,5 +169,26 @@ export function useHandovers(enabled = true) {
     queryKey: qk.handovers,
     queryFn: () => api<HandoverState>("/api/v1/bishop-handovers"),
     enabled,
+  });
+}
+
+export function useImportHistory(enabled = true) {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: qk.imports,
+    queryFn: () => api<ImportHistory>("/api/v1/imports?page_size=50"),
+    enabled: enabled && status === "authenticated",
+  });
+}
+
+export function useImport(id: string) {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: qk.importBatch(id),
+    queryFn: () => api<ImportView>(`/api/v1/imports/${id}`),
+    enabled: status === "authenticated",
+    // Page images use signed links that expire after 10 minutes.
+    staleTime: 60_000,
+    refetchInterval: 8 * 60_000,
   });
 }

@@ -62,6 +62,8 @@ export type ChurchSettings = {
   service_times: ServiceTime[];
   rules: Record<string, number>;
   auto_messages: Record<string, boolean>;
+  /** Photo-reading cost controls; empty means the defaults (10 per batch, 50 per day). */
+  import_limits?: Partial<{ max_pages_per_batch: number; max_pages_per_day: number }>;
 };
 
 export type Page<T> = { items: T[]; page: number; page_size: number; total: number };
@@ -239,3 +241,116 @@ export type HandoverState = {
   items: BishopHandover[];
   placement_roles: { id: string; name: string }[];
 };
+
+// --- Phase 3: imports ---
+
+export type ImportSource = "sheet" | "image";
+export type ImportStatus = "reading" | "review" | "completed" | "undone" | "failed" | "cancelled";
+export type ImportDecision = "import" | "skip" | "merge";
+export type IssueLevel = "error" | "warning" | "duplicate";
+
+export type ImportIssue = { code: string; level: IssueLevel; message: string };
+
+export type ImportBatchInfo = {
+  id: string;
+  source: ImportSource;
+  status: ImportStatus;
+  filename: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+  options: { status: "member" | "visitor"; department: { id: string; name: string } | null };
+  notes: string[];
+  counts: Partial<Record<"created" | "merged" | "skipped" | "removed" | "kept", number>>;
+  page_count: number;
+  committed_at: string | null;
+  committed_by: string | null;
+  undone_at: string | null;
+  undo_until: string | null;
+  can_undo: boolean;
+};
+
+export type ImportRowView = {
+  id: string;
+  row_no: number;
+  page: number | null;
+  full_name: string | null;
+  phone: string | null;
+  phone_raw: string | null;
+  location: string | null;
+  gender: "male" | "female" | null;
+  gender_raw: string | null;
+  age_group: "adult" | "child" | null;
+  birth_year: number | null;
+  category: Category | null;
+  section_heading: string | null;
+  notes: string | null;
+  confidence: number | null;
+  guessed: string[];
+  confirmed: boolean;
+  issues: ImportIssue[];
+  needs_review: boolean;
+  duplicate: { member: { id: string; full_name: string } | null; row_no: number | null } | null;
+  decision: ImportDecision;
+  resulting_member_id: string | null;
+};
+
+export type ImportPageView = {
+  page_no: number;
+  status: "pending" | "done" | "failed";
+  error: string | null;
+  headings: string[];
+  attempts: number;
+  can_retry: boolean;
+  thumb_url: string;
+  image_url: string;
+};
+
+export type ImportSummary = {
+  rows: number;
+  men: number;
+  women: number;
+  children: number;
+  need_review: number;
+  duplicates: number;
+  duplicates_skipped: number;
+  will_import: number;
+  will_merge: number;
+  will_skip: number;
+  pages_pending: number;
+  pages_failed: number;
+  can_commit: boolean;
+};
+
+export type ImportMapping = {
+  header_row: number | null;
+  columns: { index: number; header: string | null; field: string; samples: string[] }[];
+  fields: { key: string; label: string }[];
+};
+
+export type ImportView = {
+  batch: ImportBatchInfo;
+  pages: ImportPageView[];
+  rows: ImportRowView[];
+  summary: ImportSummary;
+  limits: { max_pages_per_batch: number; max_pages_per_day: number };
+  mapping?: ImportMapping;
+  undo?: { removed: number; restored: number; kept: { id: string; full_name: string }[] };
+};
+
+export type ImportHistory = {
+  items: ImportBatchInfo[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+export type RowPatch = Partial<{
+  full_name: string | null;
+  phone: string | null;
+  location: string | null;
+  gender: "male" | "female";
+  age_group: "adult" | "child";
+  birth_year: number | null;
+  decision: ImportDecision;
+  confirm: boolean;
+}>;

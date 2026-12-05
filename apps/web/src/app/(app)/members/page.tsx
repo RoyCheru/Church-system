@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { hasAny } from "@/lib/auth/permissions";
+import { canImport } from "@/lib/imports";
 import { MEMBER_CHIPS, flattenDepartments, memberQuery, type ChipKey } from "@/lib/members";
 import { useDepartments, useLocations, useMemberList } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,7 @@ function useDebounced(value: string, ms = 300): string {
   return v;
 }
 
-function AddMenu() {
+function AddMenu({ canAdd, canImportPeople }: { canAdd: boolean; canImportPeople: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -61,35 +62,41 @@ function AddMenu() {
           aria-label="Add people"
           className="border-border bg-surface flex w-72 flex-col rounded-2xl border p-2 shadow-lg"
         >
-          <Link
-            role="menuitem"
-            href="/members/new"
-            className="hover:bg-primary-soft flex min-h-14 items-center gap-3 rounded-xl px-3 text-lg font-bold"
-          >
-            <UserPlus className="text-primary size-6" aria-hidden="true" /> Add member
-          </Link>
-          <span
-            role="menuitem"
-            aria-disabled="true"
-            className="text-muted-foreground flex min-h-14 items-center gap-3 rounded-xl px-3 text-lg"
-          >
-            <Camera className="size-6" aria-hidden="true" />
-            <span className="flex flex-col">
-              Scan paper register
-              <span className="text-sm">Coming in Phase 3</span>
-            </span>
-          </span>
-          <span
-            role="menuitem"
-            aria-disabled="true"
-            className="text-muted-foreground flex min-h-14 items-center gap-3 rounded-xl px-3 text-lg"
-          >
-            <FileSpreadsheet className="size-6" aria-hidden="true" />
-            <span className="flex flex-col">
-              Import Excel / CSV
-              <span className="text-sm">Coming in Phase 3</span>
-            </span>
-          </span>
+          {canAdd && (
+            <Link
+              role="menuitem"
+              href="/members/new"
+              className="hover:bg-primary-soft flex min-h-14 items-center gap-3 rounded-xl px-3 text-lg font-bold"
+            >
+              <UserPlus className="text-primary size-6" aria-hidden="true" /> Add member
+            </Link>
+          )}
+          {canImportPeople && (
+            <>
+              <Link
+                role="menuitem"
+                href="/members/import/photo"
+                className="hover:bg-primary-soft flex min-h-14 items-center gap-3 rounded-xl px-3 text-lg font-bold"
+              >
+                <Camera className="text-primary size-6" aria-hidden="true" /> Scan paper register
+              </Link>
+              <Link
+                role="menuitem"
+                href="/members/import/sheet"
+                className="hover:bg-primary-soft flex min-h-14 items-center gap-3 rounded-xl px-3 text-lg font-bold"
+              >
+                <FileSpreadsheet className="text-primary size-6" aria-hidden="true" /> Import Excel
+                / CSV
+              </Link>
+              <Link
+                role="menuitem"
+                href="/members/import"
+                className="text-muted-foreground hover:bg-primary-soft flex min-h-12 items-center gap-3 rounded-xl px-3 text-base"
+              >
+                Past imports
+              </Link>
+            </>
+          )}
         </div>
       )}
       <button
@@ -280,7 +287,9 @@ export default function MembersPage() {
         )}
       </div>
 
-      {first?.can_add && <AddMenu />}
+      {(first?.can_add || canImport(me)) && (
+        <AddMenu canAdd={Boolean(first?.can_add)} canImportPeople={canImport(me)} />
+      )}
     </RequireNav>
   );
 }
