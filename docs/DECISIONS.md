@@ -270,7 +270,7 @@ The incoming member must already have a login. Super Admins invite users, so tha
 **Who may act:** the "who" here is the Bishop *role* itself, so these steps check the `bishop` and `super_admin` system roles directly rather than a permission key.
 
 ## ADR-032 — Anonymise members in place
-**Date:** 2026-12-05 · **Status:** accepted (refines ADR-014; owner to confirm)
+**Date:** 2026-12-05 · **Status:** accepted (refines ADR-014; owner confirmed Q-20)
 
 **Context.** ADR-014 says to re-link a removed person's attendance and finance rows to one shared "Removed member" row. That breaks the "one check-in per member per service" unique index as soon as two removed people attended the same service. It would also merge them into one person in "unique people per Sunday" counts.
 

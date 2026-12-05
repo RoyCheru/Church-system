@@ -1,6 +1,6 @@
 # Phase 2: Members, households, departments
 
-Status: awaiting owner review · Started 2026-12-05 · Built 2026-12-05
+Status: ✅ approved 2026-12-05 · Started 2026-12-05 · Built 2026-12-05
 
 ## Goal
 The Secretary can manage every member, household and department. Department leaders see only the members of their own departments, including sub-teams. The member profile's *Details* tab matches the v2 mockup. Pastoral notes, consent, data export and delete-on-request work, with every rule enforced on the server.
@@ -154,7 +154,7 @@ Part A also delivers the owner's answers to Q-18 and Q-19, which change Phase 1 
 - `0003_people`: the tables above, `pg_trgm`, and their indexes and constraints. Tested `upgrade` → `downgrade base` → `upgrade` on an empty database.
 
 ## Risks
-- Anonymising "in place" (ADR-032) differs from ADR-014's single placeholder row. The reason is recorded there. The owner should confirm.
+- Anonymising "in place" (ADR-032) differs from ADR-014's single placeholder row. The owner approved it (Q-20).
 - Leaders can't add people to their own department, because `departments.manage` is Secretary-only by default. That follows the brief; it can be given to leaders in the role editor.
 - Attendance percentages in the mockups depend on Phases 4–6. They are left out until then rather than faked.
 
@@ -171,7 +171,7 @@ Part A also delivers the owner's answers to Q-18 and Q-19, which change Phase 1 
   - The list and tree leave out attendance percentages and "Register" buttons until the attendance phases.
   - Leaders appear on the profile's Departments card even when they have no membership row.
 - **New decisions:** ADR-030 (grant keys), ADR-031 (Bishop handover), ADR-032 (anonymise in place).
-- **New open question:** Q-20 (confirm in-place anonymisation).
+- **New open question:** Q-20 (confirm in-place anonymisation), since approved.
 - **Checks:**
   - API: ruff, mypy strict, 141 pytest tests.
   - Web: ESLint, Prettier, tsc, 45 Vitest tests, production build.
