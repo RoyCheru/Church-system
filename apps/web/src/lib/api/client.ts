@@ -119,6 +119,25 @@ export async function api<T>(path: string, options: Options = {}, retried = fals
   return (await res.json()) as T;
 }
 
+/** Download an authenticated file (e.g. a member's data export) and save it. */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const send = () =>
+    fetch(`${API_URL}${path}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
+  let res = await send();
+  if (res.status === 401 && (await refreshAccessToken())) res = await send();
+  if (!res.ok) throw await toApiError(res);
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export async function logoutRequest(): Promise<void> {
   try {
     await fetch(`${API_URL}/api/v1/auth/refresh`, {

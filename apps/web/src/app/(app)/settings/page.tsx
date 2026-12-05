@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/church/page-header";
 import { SectionCard } from "@/components/church/section-card";
 import { SectionCardSkeleton } from "@/components/church/skeletons";
 import { StatusBadge } from "@/components/church/status-badge";
+import { BishopHandoverCard } from "@/components/settings/bishop-handover";
+import { DeletionRequestsCard } from "@/components/settings/deletion-requests";
 import { RoleBadge } from "@/components/settings/role-badge";
 import { RoleEditor } from "@/components/settings/role-editor";
 import { Button } from "@/components/ui/button";
@@ -135,6 +137,8 @@ export default function SettingsPage() {
           </SectionCard>
         )}
 
+        <DeletionRequestsCard />
+        <BishopHandoverCard />
         {roleAdmin && <RoleEditor />}
 
         <Button variant="danger" size="xl" onClick={() => void logout()}>

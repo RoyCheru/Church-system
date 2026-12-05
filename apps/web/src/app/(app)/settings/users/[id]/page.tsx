@@ -15,21 +15,11 @@ import { RoleBadge } from "@/components/settings/role-badge";
 import { TemporaryPassword } from "@/components/settings/temp-password";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
-import type { Role, User } from "@/lib/api/types";
+import type { User } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { canViewRoleAdmin, hasChurch, isSensitive } from "@/lib/auth/permissions";
+import { canAssignRole, canViewRoleAdmin, isSensitive } from "@/lib/auth/permissions";
 import { formatPhone } from "@/lib/phone";
 import { qk, useRoles, useUser } from "@/lib/queries";
-
-/** Mirrors the server rule (ADR-026) so we only offer roles this user may give. */
-function canAssign(me: ReturnType<typeof useAuth>["me"], role: Role): boolean {
-  if (!me) return false;
-  const sensitive = role.permissions.filter(isSensitive);
-  const plain = role.permissions.filter((p) => !isSensitive(p));
-  if ((plain.length > 0 || role.permissions.length === 0) && !("roles.manage" in me.permissions))
-    return false;
-  return sensitive.every((p) => hasChurch(me, p));
-}
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -103,7 +93,7 @@ export default function UserDetailPage() {
     (r) =>
       !held.has(r.id) &&
       !["department_leader", "assistant_department_leader"].includes(r.system_key ?? "") &&
-      canAssign(me, r),
+      canAssignRole(me, r),
   );
   const roleById = new Map((roles.data?.items ?? []).map((r) => [r.id, r]));
 
@@ -143,7 +133,7 @@ export default function UserDetailPage() {
               const removable =
                 !r.derived &&
                 !!role &&
-                canAssign(me, role) &&
+                canAssignRole(me, role) &&
                 !(isSelf && r.system_key === "super_admin");
               return (
                 <li

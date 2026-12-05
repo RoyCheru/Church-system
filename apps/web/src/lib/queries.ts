@@ -1,9 +1,22 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
-import type { ChurchSettings, Page, PermissionDef, Role, User } from "@/lib/api/types";
+import type {
+  ChurchSettings,
+  DeletionRequest,
+  DepartmentDetail,
+  DepartmentTree,
+  HandoverState,
+  MemberDetail,
+  MemberList,
+  Page,
+  PastoralNote,
+  PermissionDef,
+  Role,
+  User,
+} from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 export const qk = {
@@ -13,6 +26,15 @@ export const qk = {
   user: (id: string) => ["users", id] as const,
   roles: ["roles"] as const,
   permissions: ["permissions"] as const,
+  members: ["members"] as const,
+  memberList: (query: string) => ["members", "list", query] as const,
+  member: (id: string) => ["members", id] as const,
+  notes: (id: string) => ["members", id, "notes"] as const,
+  locations: ["members", "locations"] as const,
+  departments: ["departments"] as const,
+  department: (id: string) => ["departments", id] as const,
+  deletionRequests: ["deletion-requests"] as const,
+  handovers: ["bishop-handovers"] as const,
 };
 
 export function useChurchSettings() {
@@ -72,5 +94,76 @@ export function usePermissionCatalogue(enabled = true) {
     queryFn: () => api<{ items: PermissionDef[] }>("/api/v1/permissions"),
     enabled,
     staleTime: Infinity,
+  });
+}
+
+/** Infinite member list; ``query`` is built by memberQuery() without page params. */
+export function useMemberList(query: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: qk.memberList(query),
+    queryFn: ({ pageParam }) => api<MemberList>(`/api/v1/members?${query}&page=${pageParam}`),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.page_size < last.total ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useMember(id: string) {
+  return useQuery({
+    queryKey: qk.member(id),
+    queryFn: () => api<MemberDetail>(`/api/v1/members/${id}`),
+  });
+}
+
+export function usePastoralNotes(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.notes(id),
+    queryFn: () => api<{ items: PastoralNote[] }>(`/api/v1/members/${id}/pastoral-notes`),
+    enabled,
+  });
+}
+
+export function useLocations(enabled = true) {
+  return useQuery({
+    queryKey: qk.locations,
+    queryFn: () => api<{ items: string[] }>("/api/v1/members/locations"),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useDepartments(enabled = true) {
+  return useQuery({
+    queryKey: qk.departments,
+    queryFn: () => api<DepartmentTree>("/api/v1/departments"),
+    enabled,
+  });
+}
+
+export function useDepartment(id: string) {
+  return useQuery({
+    queryKey: qk.department(id),
+    queryFn: () => api<DepartmentDetail>(`/api/v1/departments/${id}`),
+  });
+}
+
+export function useDeletionRequests(enabled = true) {
+  return useQuery({
+    queryKey: qk.deletionRequests,
+    queryFn: () =>
+      api<{ items: DeletionRequest[]; can_approve: boolean }>(
+        "/api/v1/deletion-requests?status=pending",
+      ),
+    enabled,
+  });
+}
+
+export function useHandovers(enabled = true) {
+  return useQuery({
+    queryKey: qk.handovers,
+    queryFn: () => api<HandoverState>("/api/v1/bishop-handovers"),
+    enabled,
   });
 }

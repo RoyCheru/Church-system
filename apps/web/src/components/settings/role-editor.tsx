@@ -10,7 +10,7 @@ import { SectionCardSkeleton } from "@/components/church/skeletons";
 import { ApiError, api } from "@/lib/api/client";
 import type { PermissionDef, Role } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { canTogglePermission } from "@/lib/auth/permissions";
+import { canTogglePermission, isReserved } from "@/lib/auth/permissions";
 import { qk, usePermissionCatalogue, useRoles } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -142,7 +142,10 @@ export function RoleEditor() {
                       <span className="text-lg">{p.description}</span>
                       {p.is_sensitive && (
                         <span className="text-warning inline-flex items-center gap-1 text-sm font-bold">
-                          <Lock className="size-3.5" aria-hidden="true" /> Sensitive
+                          <Lock className="size-3.5" aria-hidden="true" />{" "}
+                          {isReserved(p.key)
+                            ? "Bishop only · changes with the Bishop role"
+                            : "Sensitive"}
                         </span>
                       )}
                     </span>
