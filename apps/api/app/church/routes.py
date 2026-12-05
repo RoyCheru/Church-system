@@ -31,6 +31,13 @@ class ServiceTime(BaseModel):
         return v
 
 
+class ImportLimits(BaseModel):
+    """Cost controls for reading register photos (PRD 5.5)."""
+
+    max_pages_per_batch: int = Field(ge=1, le=50)
+    max_pages_per_day: int = Field(ge=1, le=1000)
+
+
 class UpdateSettings(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     branch: str | None = Field(default=None, max_length=80)
@@ -39,6 +46,7 @@ class UpdateSettings(BaseModel):
     sms_sender_id: str | None = Field(default=None, max_length=11, pattern=r"^[A-Za-z0-9]*$")
     sms_rate_cents: int | None = Field(default=None, ge=0, le=100_000)
     service_times: list[ServiceTime] | None = None
+    import_limits: ImportLimits | None = None
 
 
 def get_settings_row() -> ChurchSettings:

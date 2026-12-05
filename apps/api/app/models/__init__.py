@@ -10,6 +10,7 @@ from app.models.identity import (
     UserRole,
     UserRoleDepartment,
 )
+from app.models.imports import ImportBatch, ImportPage, ImportRow
 from app.models.people import (
     DeletionRequest,
     Department,
@@ -34,6 +35,9 @@ __all__ = [
     "DepartmentMember",
     "Household",
     "HouseholdMember",
+    "ImportBatch",
+    "ImportPage",
+    "ImportRow",
     "Member",
     "Notification",
     "PastoralNote",

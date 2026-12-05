@@ -10,6 +10,7 @@ from app.config import Settings, get_settings
 from app.errors import error_body, register_error_handlers
 from app.extensions import cors, db, jwt, limiter
 from app.logging import configure_logging
+from app.providers import init_providers
 
 
 def _register_jwt_handlers() -> None:
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         JWT_TOKEN_LOCATION=["headers"],
         RATELIMIT_ENABLED=settings.ratelimit_enabled,
         RATELIMIT_HEADERS_ENABLED=True,
+        MAX_CONTENT_LENGTH=64 * 1024 * 1024,  # whole request; per-file limits in app/imports
     )
     app.json.sort_keys = False  # type: ignore[attr-defined]
     app.extensions["settings"] = settings
@@ -58,6 +60,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         max_age=600,
     )
     register_error_handlers(app)
+    init_providers(app, settings)
     _register_jwt_handlers()
 
     @app.before_request
@@ -84,6 +87,8 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.departments.routes import bp as departments_bp
     from app.health import bp as health_bp
     from app.households.routes import bp as households_bp
+    from app.imports.files import bp as files_bp
+    from app.imports.routes import bp as imports_bp
     from app.members.deletion import bp as deletion_bp
     from app.members.routes import bp as members_bp
     from app.notifications.routes import bp as notifications_bp
@@ -103,6 +108,8 @@ def create_app(settings: Settings | None = None) -> Flask:
         deletion_bp,
         households_bp,
         departments_bp,
+        imports_bp,
+        files_bp,
     ):
         app.register_blueprint(bp)
 

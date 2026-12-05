@@ -74,6 +74,9 @@ class Member(UUIDPk, Timestamps, SoftDelete, Base):
     )
     sms_opt_out: Mapped[bool] = mapped_column(Boolean, default=False)
     source: Mapped[str] = mapped_column(String(10), default="manual")
+    import_batch_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("import_batches.id", use_alter=True, ondelete="SET NULL")
+    )
     is_placeholder: Mapped[bool] = mapped_column(Boolean, default=False)
     anonymised_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(

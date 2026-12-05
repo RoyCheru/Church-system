@@ -23,6 +23,7 @@ from app.models import (
     DepartmentLeader,
     DepartmentMember,
     HouseholdMember,
+    ImportRow,
     Member,
     PastoralNote,
     User,
@@ -84,6 +85,26 @@ def anonymise(member: Member, actor: User, request_id: uuid.UUID) -> None:
     )
     db.session.execute(delete(HouseholdMember).where(HouseholdMember.member_id == member.id))
     db.session.execute(delete(PastoralNote).where(PastoralNote.member_id == member.id))
+    # The import row that created or matched this person keeps no personal values.
+    db.session.execute(
+        update(ImportRow)
+        .where(
+            or_(
+                ImportRow.resulting_member_id == member.id,
+                ImportRow.duplicate_member_id == member.id,
+            )
+        )
+        .values(
+            full_name=None,
+            phone_raw=None,
+            phone=None,
+            location=None,
+            gender_raw=None,
+            birth_year=None,
+            notes=None,
+            raw=None,
+        )
+    )
     # Other people's links to this person.
     db.session.execute(
         update(Member)

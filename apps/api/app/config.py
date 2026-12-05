@@ -31,6 +31,20 @@ class Settings(BaseSettings):
     ratelimit_enabled: bool = True
     login_rate_limit: str = "10 per minute;50 per hour"
 
+    # File storage (ADR-004, ADR-016). Mock writes under ``storage_dir`` (dev/test only).
+    storage_provider: Literal["mock", "supabase"] = "mock"
+    storage_dir: str = "var/storage"
+    supabase_url: str | None = None
+    supabase_service_key: str | None = None
+    supabase_bucket: str = "private"
+    signed_url_seconds: int = 600
+
+    # Register photo extraction (ADR-016, ADR-017)
+    extraction_provider: Literal["mock", "anthropic"] = "mock"
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-opus-5-5"
+    anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+
     @property
     def effective_database_url(self) -> str:
         return self.test_database_url if self.app_env == "test" else self.database_url

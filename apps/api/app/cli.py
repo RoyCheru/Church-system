@@ -1,6 +1,7 @@
 """Server-only management commands (ADR-011, ADR-018)."""
 
 import getpass
+from pathlib import Path
 
 import click
 from flask import Flask, current_app
@@ -37,6 +38,32 @@ def _identifiers(email: str | None, phone: str | None) -> tuple[str | None, str 
 
 
 def register_cli(app: Flask) -> None:
+    @app.cli.command("eval-extraction")
+    @click.option(
+        "--provider",
+        type=click.Choice(["mock", "anthropic"]),
+        default=None,
+        help="Defaults to EXTRACTION_PROVIDER.",
+    )
+    @click.option(
+        "--dir",
+        "folder",
+        type=click.Path(exists=True, file_okay=False, path_type=Path),
+        default=None,
+        help="Folder of NN.jpg + NN.expected.json (default: the synthetic set).",
+    )
+    def eval_extraction(provider: str | None, folder: Path | None) -> None:
+        """Read the evaluation pages and print per-field accuracy (ADR-017)."""
+        from app.imports.evaluate import report, run
+        from app.providers import FIXTURES
+        from app.providers.extraction import build_extraction
+
+        settings: Settings = current_app.extensions["settings"]
+        if provider:
+            settings = settings.model_copy(update={"extraction_provider": provider})
+        reader = build_extraction(settings, FIXTURES)
+        click.echo(report(run(reader, folder or FIXTURES), reader.name))
+
     @app.cli.command("sync-permissions")
     def sync_permissions_cmd() -> None:
         """Insert missing permissions, system roles and the settings row (idempotent)."""
