@@ -54,6 +54,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         supports_credentials=True,
         allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
         methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        expose_headers=["Content-Disposition", "X-Request-ID"],
         max_age=600,
     )
     register_error_handlers(app)

@@ -60,6 +60,7 @@ def departments_by_member(member_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[d
                 "role_in_department": dm.role_in_department,
                 "joined_at": dm.joined_at.isoformat() if dm.joined_at else None,
                 "leader_kind": None,
+                "is_member": True,
             }
     for dl in db.session.scalars(
         select(DepartmentLeader).where(DepartmentLeader.member_id.in_(member_ids))
@@ -69,7 +70,13 @@ def departments_by_member(member_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[d
             continue
         entry = out[dl.member_id].setdefault(
             dl.department_id,
-            {**label, "role_in_department": None, "joined_at": None, "leader_kind": None},
+            {
+                **label,
+                "role_in_department": None,
+                "joined_at": None,
+                "leader_kind": None,
+                "is_member": False,
+            },
         )
         entry["leader_kind"] = dl.kind
     return {
