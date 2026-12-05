@@ -1,0 +1,257 @@
+{
+ "headings": [],
+ "rows": [
+  {
+   "full_name": "Patrick Ndungu",
+   "phone": "0715 362 067",
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.83,
+    "phone": 0.92,
+    "location": 0.97,
+    "gender": 0.73,
+    "age_group": 0.68
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Liam Kariuki",
+   "phone": "0781 542 275",
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.94,
+    "phone": 0.85,
+    "location": 0.96,
+    "gender": 0.7,
+    "age_group": 0.51
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Esther Nyambura",
+   "phone": "0782 911 359",
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.87,
+    "location": 0.88,
+    "gender": 0.72,
+    "age_group": 0.58
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Imani Muthoni",
+   "phone": "0779 342 557",
+   "location": "Muchatha",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.85,
+    "phone": 0.96,
+    "location": 0.96,
+    "gender": 0.59,
+    "age_group": 0.67
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Shawn Wanjiru",
+   "phone": null,
+   "location": "Muchatha",
+   "gender": "male",
+   "gender_source": "guessed",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.93,
+    "phone": 0.87,
+    "location": 0.91,
+    "gender": 0.66,
+    "age_group": 0.64
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Mercy Muthoni",
+   "phone": "0771 478 089",
+   "location": "Ruaka",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.92,
+    "location": 0.96,
+    "gender": 0.71,
+    "age_group": 0.59
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Tony Chebet",
+   "phone": "0792 229 287",
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "guessed",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.95,
+    "phone": 0.86,
+    "location": 0.97,
+    "gender": 0.72,
+    "age_group": 0.57
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Joyce Kariuki",
+   "phone": "0748 2?3 253",
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.95,
+    "phone": 0.43,
+    "location": 0.98,
+    "gender": 0.61,
+    "age_group": 0.55
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Joyce Waweru",
+   "phone": "0794 404?946",
+   "location": "Ndumberi",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.65,
+    "location": 0.9,
+    "gender": 0.61,
+    "age_group": 0.64
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Eunice Ndungu",
+   "phone": "0723 482 688",
+   "location": "Karuri",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.89,
+    "location": 0.86,
+    "gender": 0.68,
+    "age_group": 0.52
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Neema Wairimu",
+   "phone": "0773 353 851",
+   "location": "Muchatha",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.93,
+    "location": 0.97,
+    "gender": 0.63,
+    "age_group": 0.56
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Naomi Wambui",
+   "phone": "0786 654 590",
+   "location": "Wangige",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.94,
+    "location": 0.92,
+    "gender": 0.65,
+    "age_group": 0.56
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Purity Gitau",
+   "phone": "0744 693 581",
+   "location": "Ndumberi",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.98,
+    "location": 0.97,
+    "gender": 0.62,
+    "age_group": 0.7
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Jane Muthoni",
+   "phone": "0777 105 717",
+   "location": "Gachie",
+   "gender": "female",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.84,
+    "phone": 0.88,
+    "location": 0.86,
+    "gender": 0.62,
+    "age_group": 0.67
+   },
+   "notes": null
+  }
+ ]
+}

@@ -73,6 +73,18 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/bishop-handovers", {"bishop", "super_admin"}),
     ("POST", "/api/v1/bishop-handovers", {"bishop"}),
     ("POST", "/api/v1/bishop-handovers/{missing}/confirm", {"super_admin"}),
+    # Phase 3: imports (members.import at church scope)
+    ("GET", "/api/v1/imports", EDITORS),
+    ("POST", "/api/v1/imports/sheet", EDITORS),
+    ("POST", "/api/v1/imports/photo", EDITORS),
+    ("GET", "/api/v1/imports/{missing}", EDITORS),
+    ("PUT", "/api/v1/imports/{missing}/mapping", EDITORS),
+    ("POST", "/api/v1/imports/{missing}/pages/1/read", EDITORS),
+    ("PATCH", "/api/v1/imports/{missing}/rows/{missing}", EDITORS),
+    ("POST", "/api/v1/imports/{missing}/skip-duplicates", EDITORS),
+    ("POST", "/api/v1/imports/{missing}/commit", EDITORS),
+    ("POST", "/api/v1/imports/{missing}/undo", EDITORS),
+    ("POST", "/api/v1/imports/{missing}/cancel", EDITORS),
 ]
 
 

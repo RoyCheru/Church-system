@@ -1,0 +1,275 @@
+{
+ "headings": [],
+ "rows": [
+  {
+   "full_name": "Lydia Kiprono",
+   "phone": "0759 797 116",
+   "location": "Muchatha",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.9,
+    "location": 0.95,
+    "gender": 0.97,
+    "age_group": 0.52
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Lydia Kiptoo",
+   "phone": "0712 749 328",
+   "location": "Ruaka",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.86,
+    "phone": 0.93,
+    "location": 0.97,
+    "gender": 0.97,
+    "age_group": 0.57
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Agnes Achieng",
+   "phone": "0748 666 ?01",
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.61,
+    "location": 0.96,
+    "gender": 0.97,
+    "age_group": 0.64
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Collins Mutua",
+   "phone": "0765 3?5 330",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.81,
+    "phone": 0.45,
+    "location": 0.97,
+    "gender": 0.97,
+    "age_group": 0.57
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Samuel Mwangi",
+   "phone": "0766 ?29 960",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.98,
+    "phone": 0.61,
+    "location": 0.94,
+    "gender": 0.97,
+    "age_group": 0.56
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Moses Wanjiru",
+   "phone": "0772 689 079",
+   "location": "Wangige",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.93,
+    "phone": 0.93,
+    "location": 0.87,
+    "gender": 0.97,
+    "age_group": 0.69
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Tracy Kariuki",
+   "phone": "0720 340 858",
+   "location": "Gachie",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.87,
+    "location": 0.88,
+    "gender": 0.97,
+    "age_group": 0.65
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Wendy Chebet",
+   "phone": null,
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.8,
+    "phone": 0.88,
+    "location": 0.96,
+    "gender": 0.97,
+    "age_group": 0.66
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Elvis Ndungu",
+   "phone": null,
+   "location": "Gachie",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.92,
+    "location": 0.91,
+    "gender": 0.97,
+    "age_group": 0.52
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Jane Chebet",
+   "phone": "0792 967 460",
+   "location": "Kanunga",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.98,
+    "phone": 0.93,
+    "location": 0.95,
+    "gender": 0.97,
+    "age_group": 0.55
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Simon Chebet",
+   "phone": "0722 157 485",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.96,
+    "phone": 0.86,
+    "location": 0.88,
+    "gender": 0.97,
+    "age_group": 0.69
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Francis Wanjiru",
+   "phone": "0797 160 056",
+   "location": "Gachie",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.92,
+    "location": 0.98,
+    "gender": 0.97,
+    "age_group": 0.63
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Hope Njoroge",
+   "phone": "0762 997 582",
+   "location": "Gachie",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.8,
+    "phone": 0.94,
+    "location": 0.95,
+    "gender": 0.97,
+    "age_group": 0.5
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Neema Nyambura",
+   "phone": null,
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.86,
+    "phone": 0.89,
+    "location": 0.88,
+    "gender": 0.97,
+    "age_group": 0.59
+   },
+   "notes": null
+  },
+  {
+   "full_name": "George Njoroge",
+   "phone": "0723 994 890",
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "written",
+   "age_group": "adult",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.86,
+    "phone": 0.95,
+    "location": 0.97,
+    "gender": 0.97,
+    "age_group": 0.64
+   },
+   "notes": null
+  }
+ ]
+}

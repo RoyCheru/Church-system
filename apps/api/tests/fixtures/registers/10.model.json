@@ -1,0 +1,333 @@
+{
+ "headings": [
+  "WANAUME",
+  "WANAWAKE",
+  "WATOTO"
+ ],
+ "rows": [
+  {
+   "full_name": "David Kiprono",
+   "phone": "0731 445 591",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAUME",
+   "confidence": {
+    "full_name": 0.83,
+    "phone": 0.93,
+    "location": 0.89,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Stephen Muthoni",
+   "phone": "0730 392 688",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAUME",
+   "confidence": {
+    "full_name": 0.88,
+    "phone": 0.98,
+    "location": 0.99,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "James Nyambura",
+   "phone": "0731 396 227",
+   "location": "Kanunga",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAUME",
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.94,
+    "location": 0.85,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Stephen Nyambura",
+   "phone": "0783 838 394",
+   "location": "Ndenderu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAUME",
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.97,
+    "location": 0.96,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Patrick Ochieng",
+   "phone": "0743 529 298",
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAUME",
+   "confidence": {
+    "full_name": 0.87,
+    "phone": 0.99,
+    "location": 0.96,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Moses Karanja",
+   "phone": "0768 996 714",
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAUME",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.9,
+    "location": 0.93,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Mary Waweru",
+   "phone": "0739 414?210",
+   "location": "Kiambu",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAWAKE",
+   "confidence": {
+    "full_name": 0.81,
+    "phone": 0.61,
+    "location": 0.88,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Ruth Achieng",
+   "phone": "0794 141 852",
+   "location": "Banana",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAWAKE",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.86,
+    "location": 0.99,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Jane Ochieng",
+   "phone": "0728 569 758",
+   "location": "Kanunga",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAWAKE",
+   "confidence": {
+    "full_name": 0.89,
+    "phone": 0.88,
+    "location": 0.86,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Joyce Kiprono",
+   "phone": "0756 132 358",
+   "location": "Wangige",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAWAKE",
+   "confidence": {
+    "full_name": 0.94,
+    "phone": 0.89,
+    "location": 0.98,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Faith Wanjiru",
+   "phone": "0780 845 278",
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAWAKE",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.98,
+    "location": 0.91,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Lydia Karanja",
+   "phone": "0749 594 936",
+   "location": "Wangige",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WANAWAKE",
+   "confidence": {
+    "full_name": 0.81,
+    "phone": 0.91,
+    "location": 0.97,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Ethan Kariuki",
+   "phone": null,
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "WATOTO",
+   "confidence": {
+    "full_name": 0.94,
+    "phone": 0.89,
+    "location": 0.92,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Baraka Gitau",
+   "phone": null,
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "WATOTO",
+   "confidence": {
+    "full_name": 0.98,
+    "phone": 0.96,
+    "location": 0.91,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Allan Wambui",
+   "phone": null,
+   "location": "Banana",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "WATOTO",
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.98,
+    "location": 0.9,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Baraka Kariuki",
+   "phone": "0792 452 657",
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "WATOTO",
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.98,
+    "location": 0.89,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Tracy Wanjiru",
+   "phone": "0725 173 511",
+   "location": "Ndumberi",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "WATOTO",
+   "confidence": {
+    "full_name": 0.99,
+    "phone": 0.89,
+    "location": 0.89,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Allan Njoroge",
+   "phone": null,
+   "location": "Ndenderu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "WATOTO",
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.98,
+    "location": 0.97,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  }
+ ]
+}

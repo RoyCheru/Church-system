@@ -1,0 +1,109 @@
+{
+ "rows": [
+  {
+   "full_name": "Joseph Wanjiru",
+   "phone": "+254728707238",
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Collins Kamau",
+   "phone": "+254798917042",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "John Nyambura",
+   "phone": "+254723168712",
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Moses Otieno",
+   "phone": "+254783450185",
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Beatrice Otieno",
+   "phone": "+254762896166",
+   "location": "Muchatha",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Caroline Karanja",
+   "phone": "+254787358155",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Diana Mwangi",
+   "phone": "+254793357878",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Lydia Wanjiru",
+   "phone": "+254733113311",
+   "location": "Karuri",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Purity Wanjiru",
+   "phone": "+254780843532",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Mary Wairimu",
+   "phone": "+254760167175",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Naomi Mwangi",
+   "phone": "+254757402657",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Zawadi Kiptoo",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Neema Gitau",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Precious Otieno",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Imani Chebet",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  }
+ ]
+}

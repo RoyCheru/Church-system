@@ -1,0 +1,109 @@
+{
+ "rows": [
+  {
+   "full_name": "Lydia Kiprono",
+   "phone": "+254759797116",
+   "location": "Muchatha",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Lydia Kiptoo",
+   "phone": "+254712749328",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Agnes Achieng",
+   "phone": "+254748666601",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Collins Mutua",
+   "phone": "+254765315330",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Samuel Mwangi",
+   "phone": "+254766829960",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Moses Wanjiru",
+   "phone": "+254772689079",
+   "location": "Wangige",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Tracy Kariuki",
+   "phone": "+254720340858",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Wendy Chebet",
+   "phone": null,
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Elvis Ndungu",
+   "phone": null,
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Jane Chebet",
+   "phone": "+254792967460",
+   "location": "Kanunga",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Simon Chebet",
+   "phone": "+254722157485",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Francis Wanjiru",
+   "phone": "+254797160056",
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Hope Njoroge",
+   "phone": "+254762997582",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Neema Nyambura",
+   "phone": null,
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "George Njoroge",
+   "phone": "+254723994890",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  }
+ ]
+}

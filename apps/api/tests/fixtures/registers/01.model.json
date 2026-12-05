@@ -1,0 +1,279 @@
+{
+ "headings": [
+  "MEN",
+  "WOMEN",
+  "CHILDREN"
+ ],
+ "rows": [
+  {
+   "full_name": "Kevin Chebet",
+   "phone": "0758 541 094",
+   "location": "Gachie",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.88,
+    "phone": 0.96,
+    "location": 0.96,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Froncis Ndungu",
+   "phone": "0779 300 274",
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.92,
+    "location": 0.94,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "George Ndungu",
+   "phone": "0741 716 917",
+   "location": "Kiambu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.86,
+    "phone": 0.9,
+    "location": 0.88,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "John Muthoni",
+   "phone": "0798 856 383",
+   "location": "Banana",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.98,
+    "location": 0.87,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "James Ochieng",
+   "phone": "0761 138 048",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.96,
+    "location": 0.93,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Ruth Wambui",
+   "phone": "0747 479 493",
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.92,
+    "phone": 0.96,
+    "location": 0.98,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Esther Wambui",
+   "phone": "0717 140 078",
+   "location": "Banana",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.91,
+    "phone": 0.88,
+    "location": 0.88,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Esther Otieno",
+   "phone": "0744 638 301",
+   "location": "Banana",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.82,
+    "phone": 0.86,
+    "location": 0.94,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Esther Otieno",
+   "phone": "0797 797 857",
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.92,
+    "location": 0.89,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Nancy Chebet",
+   "phone": "0783 876 608",
+   "location": "Ndenderu",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.89,
+    "phone": 0.92,
+    "location": 0.92,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Zawadi Chebet",
+   "phone": "0748 367 277",
+   "location": "Ndumberi",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.91,
+    "phone": 0.86,
+    "location": 0.96,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Precious Wairimu",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.94,
+    "phone": 0.98,
+    "location": 0.98,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Hope Karanja",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.81,
+    "phone": 0.99,
+    "location": 0.86,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": "Location written as a ditto mark."
+  },
+  {
+   "full_name": "Shawn Kiptoo",
+   "phone": "0732 621 129",
+   "location": "Kanunga",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.85,
+    "phone": 0.91,
+    "location": 0.92,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Zawadi Wairimu",
+   "phone": null,
+   "location": "Wangige",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.85,
+    "phone": 0.87,
+    "location": 0.95,
+    "gender": 0.97,
+    "age_group": 0.97
+   },
+   "notes": null
+  }
+ ]
+}

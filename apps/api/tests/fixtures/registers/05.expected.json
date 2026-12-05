@@ -1,0 +1,123 @@
+{
+ "rows": [
+  {
+   "full_name": "Stephen Ochieng",
+   "phone": "+254785931839",
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Isaac Wanjiru",
+   "phone": "+254769402579",
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Stephen Gitau",
+   "phone": "+254760380727",
+   "location": "Kanunga",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "David Waweru",
+   "phone": "+254740411937",
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Beatrice Kiprono",
+   "phone": "+254766328359",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Purity Kiptoo",
+   "phone": "+254749375585",
+   "location": "Muchatha",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Nancy Ndungu",
+   "phone": "+254799347727",
+   "location": "Kanunga",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Diana Otieno",
+   "phone": "+254729851168",
+   "location": "Kanunga",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Jane Gitau",
+   "phone": "+254758877251",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Nancy Ndungu",
+   "phone": "+254736484747",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Imani Wairimu",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Blessing Gitau",
+   "phone": "+254797619440",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Tony Wambui",
+   "phone": null,
+   "location": "Muchatha",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Zawadi Muthoni",
+   "phone": null,
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Elvis Karanja",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Hope Njoroge",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Imani Kiptoo",
+   "phone": null,
+   "location": "Kiambu",
+   "gender": "female",
+   "age_group": "child"
+  }
+ ]
+}

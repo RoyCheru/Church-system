@@ -1,0 +1,102 @@
+{
+ "rows": [
+  {
+   "full_name": "Jane Achieng",
+   "phone": "+254779625119",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Shawn Chebet",
+   "phone": null,
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Eunice Nyambura",
+   "phone": "+254718675621",
+   "location": "Kiambu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Blessing Kiptoo",
+   "phone": "+254779626395",
+   "location": "Kiambu",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Wendy Otieno",
+   "phone": "+254739248349",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Elvis Wambui",
+   "phone": "+254797183524",
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Paul Wairimu",
+   "phone": "+254716190151",
+   "location": "Muchatha",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Imani Kamau",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "James Achieng",
+   "phone": "+254762932646",
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Allan Nyambura",
+   "phone": null,
+   "location": "Wangige",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Imani Achieng",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Lydia Ochieng",
+   "phone": "+254750865597",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Grace Chebet",
+   "phone": "+254767122907",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Elvis Muthoni",
+   "phone": null,
+   "location": "Kanunga",
+   "gender": "male",
+   "age_group": "child"
+  }
+ ]
+}

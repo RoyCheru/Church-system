@@ -1,0 +1,130 @@
+{
+ "rows": [
+  {
+   "full_name": "David Kiprono",
+   "phone": "+254731445591",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Stephen Muthoni",
+   "phone": "+254730392688",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "James Nyambura",
+   "phone": "+254731396227",
+   "location": "Kanunga",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Stephen Nyambura",
+   "phone": "+254783838394",
+   "location": "Ndenderu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Patrick Ochieng",
+   "phone": "+254743529298",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Moses Karanja",
+   "phone": "+254768996714",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Mary Waweru",
+   "phone": "+254739414210",
+   "location": "Kiambu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Ruth Achieng",
+   "phone": "+254794141852",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Jane Ochieng",
+   "phone": "+254728569758",
+   "location": "Kanunga",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Joyce Kiprono",
+   "phone": "+254756132358",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Faith Wanjiru",
+   "phone": "+254780845278",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Lydia Karanja",
+   "phone": "+254749594936",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Ethan Kariuki",
+   "phone": null,
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Baraka Gitau",
+   "phone": null,
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Allan Wambui",
+   "phone": null,
+   "location": "Banana",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Baraka Kariuki",
+   "phone": "+254792452657",
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Tracy Wanjiru",
+   "phone": "+254725173511",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Allan Njoroge",
+   "phone": null,
+   "location": "Ndenderu",
+   "gender": "male",
+   "age_group": "child"
+  }
+ ]
+}

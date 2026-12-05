@@ -1,0 +1,123 @@
+{
+ "rows": [
+  {
+   "full_name": "Allan Ochieng",
+   "phone": null,
+   "location": "Muchatha",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Zawadi Mwangi",
+   "phone": null,
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Kevin Njoroge",
+   "phone": "+254772905222",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Joyce Mwangi",
+   "phone": "+254732921519",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Winnie Ndungu",
+   "phone": "+254714796441",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Precious Kiptoo",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Wendy Ochieng",
+   "phone": null,
+   "location": "Karuri",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Tony Wairimu",
+   "phone": null,
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Ian Kiptoo",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Imani Otieno",
+   "phone": "+254747262164",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Stephen Gitau",
+   "phone": "+254793855207",
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Zawadi Wairimu",
+   "phone": null,
+   "location": "Karuri",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Faith Kariuki",
+   "phone": "+254798259951",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "John Karanja",
+   "phone": "+254731418497",
+   "location": "Ndumberi",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Stephen Karanja",
+   "phone": "+254736662859",
+   "location": "Wangige",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Naomi Ndungu",
+   "phone": "+254787397011",
+   "location": "Muchatha",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Wendy Otieno",
+   "phone": "+254736152308",
+   "location": "Kiambu",
+   "gender": "female",
+   "age_group": "child"
+  }
+ ]
+}

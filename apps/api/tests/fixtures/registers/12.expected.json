@@ -1,0 +1,116 @@
+{
+ "rows": [
+  {
+   "full_name": "Ian Wanjiru",
+   "phone": "+254721900033",
+   "location": "Wangige",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Paul Ndungu",
+   "phone": "+254788698611",
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Mercy Achieng",
+   "phone": "+254730890797",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Isaac Waweru",
+   "phone": "+254775537177",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Neema Gitau",
+   "phone": null,
+   "location": "Kiambu",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Faith Achieng",
+   "phone": "+254738951447",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Brian Ndungu",
+   "phone": "+254797678885",
+   "location": "Muchatha",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Winnie Achieng",
+   "phone": "+254734768728",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Kevin Kiprono",
+   "phone": "+254782783941",
+   "location": "Wangige",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Naomi Wanjiru",
+   "phone": "+254726842011",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Joy Chebet",
+   "phone": null,
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Hope Kiprono",
+   "phone": "+254784724973",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Blessing Kariuki",
+   "phone": null,
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Naomi Ochieng",
+   "phone": "+254711730934",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Moses Achieng",
+   "phone": "+254795427962",
+   "location": "Kanunga",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Hope Waweru",
+   "phone": null,
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "child"
+  }
+ ]
+}

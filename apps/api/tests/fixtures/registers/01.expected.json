@@ -1,0 +1,109 @@
+{
+ "rows": [
+  {
+   "full_name": "Kevin Chebet",
+   "phone": "+254758541094",
+   "location": "Gachie",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Francis Ndungu",
+   "phone": "+254779300274",
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "George Ndungu",
+   "phone": "+254741716917",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "John Muthoni",
+   "phone": "+254798856383",
+   "location": "Banana",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "James Ochieng",
+   "phone": "+254761138048",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Ruth Wambui",
+   "phone": "+254747479493",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Esther Wambui",
+   "phone": "+254717140078",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Esther Otieno",
+   "phone": "+254744638301",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Esther Otieno",
+   "phone": "+254797797857",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Nancy Chebet",
+   "phone": "+254783876608",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Zawadi Chebet",
+   "phone": "+254748367277",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Precious Wairimu",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Hope Karanja",
+   "phone": null,
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Shawn Kiptoo",
+   "phone": "+254732621129",
+   "location": "Kanunga",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Zawadi Wairimu",
+   "phone": null,
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "child"
+  }
+ ]
+}

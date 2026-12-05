@@ -1,0 +1,137 @@
+{
+ "rows": [
+  {
+   "full_name": "Samuel Achieng",
+   "phone": "+254748442697",
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Isaac Muthoni",
+   "phone": "+254735877965",
+   "location": "Ruaka",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "George Ochieng",
+   "phone": "+254734302241",
+   "location": "Ndenderu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Dennis Mutua",
+   "phone": "+254749756281",
+   "location": "Muchatha",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Collins Njoroge",
+   "phone": "+254754482210",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Collins Njoroge",
+   "phone": "+254779329281",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Dennis Njoroge",
+   "phone": "+254752273907",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Beatrice Muthoni",
+   "phone": "+254765423376",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Purity Wambui",
+   "phone": "+254767783193",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Nancy Muthoni",
+   "phone": "+254774328491",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Diana Mutua",
+   "phone": "+254764946830",
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Naomi Karanja",
+   "phone": "+254715574193",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Lydia Mwangi",
+   "phone": "+254725126570",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Esther Wairimu",
+   "phone": "+254768442290",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Precious Wairimu",
+   "phone": null,
+   "location": "Banana",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Baraka Otieno",
+   "phone": null,
+   "location": "Banana",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Shanice Kariuki",
+   "phone": "+254746719497",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Zawadi Wanjiru",
+   "phone": null,
+   "location": "Kanunga",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Hope Njoroge",
+   "phone": null,
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "child"
+  }
+ ]
+}

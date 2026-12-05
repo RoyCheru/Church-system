@@ -1,0 +1,189 @@
+{
+ "headings": [
+  "MEN",
+  "WOMEN",
+  "CHILDREN"
+ ],
+ "rows": [
+  {
+   "full_name": "Baraka Mutua",
+   "phone": "0722 418 305",
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "guessed",
+   "age_group": "adult",
+   "age_group_source": "written",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.93,
+    "phone": 0.95,
+    "location": 0.92,
+    "gender": 0.61,
+    "age_group": 0.9
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Kevin Kiprotich",
+   "phone": "0711 902 447",
+   "location": "Muchatha",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.98,
+    "phone": 0.97,
+    "location": 0.96,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Joseph Gitau",
+   "phone": "0733 615 082",
+   "location": "Ndenderu",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.97,
+    "phone": 0.96,
+    "location": 0.95,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Stephen Ochieng",
+   "phone": "0720 774 391",
+   "location": "Ruaka",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "MEN",
+   "confidence": {
+    "full_name": 0.95,
+    "phone": 0.96,
+    "location": 0.94,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Mercy Achieng",
+   "phone": "07?? 482 916",
+   "location": "Ruaka",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.74,
+    "location": 0.93,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Grace Wanjiru",
+   "phone": "0711 000 004",
+   "location": "Banana",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.96,
+    "phone": 0.97,
+    "location": 0.95,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Lucy Wangari",
+   "phone": "0745 118 260",
+   "location": "Gachie",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "adult",
+   "age_group_source": "heading",
+   "section_heading": "WOMEN",
+   "confidence": {
+    "full_name": 0.99,
+    "phone": 0.98,
+    "location": 0.97,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Peace Nyokabi",
+   "phone": "0798 201 554",
+   "location": "Kanunga",
+   "gender": "female",
+   "gender_source": "written",
+   "age_group": "child",
+   "age_group_source": "guessed",
+   "section_heading": null,
+   "confidence": {
+    "full_name": 0.9,
+    "phone": 0.92,
+    "location": 0.9,
+    "gender": 0.95,
+    "age_group": 0.68
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Neema Wairimu",
+   "phone": null,
+   "location": "Banana",
+   "gender": "female",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.95,
+    "phone": 0.95,
+    "location": 0.95,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": null
+  },
+  {
+   "full_name": "Ian Kamau",
+   "phone": null,
+   "location": "Karuri",
+   "gender": "male",
+   "gender_source": "heading",
+   "age_group": "child",
+   "age_group_source": "heading",
+   "section_heading": "CHILDREN",
+   "confidence": {
+    "full_name": 0.93,
+    "phone": 0.95,
+    "location": 0.93,
+    "gender": 0.99,
+    "age_group": 0.99
+   },
+   "notes": "Location written as a ditto mark."
+  }
+ ]
+}

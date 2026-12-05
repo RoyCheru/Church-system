@@ -1,0 +1,102 @@
+{
+ "rows": [
+  {
+   "full_name": "Patrick Ndungu",
+   "phone": "+254715362067",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Liam Kariuki",
+   "phone": "+254781542275",
+   "location": "Kiambu",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Esther Nyambura",
+   "phone": "+254782911359",
+   "location": "Ndenderu",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Imani Muthoni",
+   "phone": "+254779342557",
+   "location": "Muchatha",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Shawn Wanjiru",
+   "phone": null,
+   "location": "Muchatha",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Mercy Muthoni",
+   "phone": "+254771478089",
+   "location": "Ruaka",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Tony Chebet",
+   "phone": "+254792229287",
+   "location": "Karuri",
+   "gender": "male",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Joyce Kariuki",
+   "phone": "+254748233253",
+   "location": "Karuri",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Joyce Waweru",
+   "phone": "+254794404946",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Eunice Ndungu",
+   "phone": "+254723482688",
+   "location": "Karuri",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Neema Wairimu",
+   "phone": "+254773353851",
+   "location": "Muchatha",
+   "gender": "female",
+   "age_group": "child"
+  },
+  {
+   "full_name": "Naomi Wambui",
+   "phone": "+254786654590",
+   "location": "Wangige",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Purity Gitau",
+   "phone": "+254744693581",
+   "location": "Ndumberi",
+   "gender": "female",
+   "age_group": "adult"
+  },
+  {
+   "full_name": "Jane Muthoni",
+   "phone": "+254777105717",
+   "location": "Gachie",
+   "gender": "female",
+   "age_group": "adult"
+  }
+ ]
+}
