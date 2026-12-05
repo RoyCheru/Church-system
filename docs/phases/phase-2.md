@@ -167,7 +167,7 @@ Part A also delivers the owner's answers to Q-18 and Q-19, which change Phase 1 
 ## Outcome
 - All tasks above are done.
 - **Deviations:**
-  - The Bishop handover is covered by pytest (every state, the two-person rule, the invariant, the CLI) and checked by hand. It is **not** in Playwright: a browser run would change who the demo Bishop is for every later test.
+  - The Bishop handover is covered by pytest (every state, the two-person rule, the invariant, the CLI). It has **not** been tried in the browser, and it is not in Playwright: a browser run would change who the demo Bishop is for every later test.
   - The list and tree leave out attendance percentages and "Register" buttons until the attendance phases.
   - Leaders appear on the profile's Departments card even when they have no membership row.
 - **New decisions:** ADR-030 (grant keys), ADR-031 (Bishop handover), ADR-032 (anonymise in place).
