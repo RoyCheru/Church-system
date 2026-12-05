@@ -222,3 +222,76 @@ The user→member link (ADR-020) and leadership-derived scope (ADR-010) need `me
 **Date:** 2026-12-05 · **Status:** accepted
 
 The API runs on **5050** in development, because 5000 is often taken (another local Flask app, or AirPlay on macOS). The web app runs on 3000 and Postgres on 5440.
+
+## ADR-030 — Only the Bishop grants finance and pastoral notes
+**Date:** 2026-12-05 · **Status:** accepted (owner answer to Q-18; amends ADR-011 and ADR-026)
+
+**Decision.**
+- Two new sensitive permissions: `finance.grant` and `pastoral_notes.grant`. Both are held by the Bishop role only.
+- Any change involving a `finance.*` permission needs `finance.grant` at church scope. This covers adding or removing it on a role, and assigning or removing a role that contains it. The same rule applies to `pastoral_notes.*` with `pastoral_notes.grant`.
+- Holding `finance.record`, `finance.verify` or `pastoral_notes.view` no longer lets anyone grant them.
+- `members.approve_deletion` has no grant key, so it keeps the ADR-026 rule: only a holder can grant it.
+- **The grant keys are reserved:**
+  - The role editor can't add or remove them.
+  - `sync-permissions` keeps them on the Bishop role and strips them from any other role, so "Bishop only" holds on existing databases too.
+  - The Bishop role itself changes hands only through the handover (ADR-031).
+- Self-grant stays blocked, and every change is still audited and notifies the Bishop.
+
+**Consequences.**
+- A Treasurer can no longer pass on the Treasurer role.
+- The Bishop can still assign the Treasurer role and grant pastoral notes to the Secretary.
+- The Super Admin still can't touch finance.
+
+## ADR-031 — Bishop handover and the "always a Bishop" rule
+**Date:** 2026-12-05 · **Status:** accepted (owner answer to Q-19; replaces the CLI-only path in ADR-026)
+
+**Normal handover (in the app):** a `bishop_handovers` record moves through these states:
+1. **pending**: the current Bishop picks a member who has an active login.
+2. **confirmed**: a Super Admin confirms. The confirming Super Admin must not be either Bishop. In one transaction, the incoming member gets the church-wide Bishop role and the outgoing Bishop loses it.
+3. **completed**: the new Bishop chooses the previous Bishop's role. Any church-wide role except Bishop and Super Admin is allowed, or "no role".
+
+A handover can also end as **rejected** by a Super Admin, or **cancelled** by the initiating Bishop while it is pending. Only one handover can be open at a time. Each step is audited and notifies the people involved.
+
+The incoming member must already have a login. Super Admins invite users, so that is one extra step before the handover.
+
+**Emergency (Bishop unavailable):** `flask emergency-bishop --to <user> --reference <letter ref> --by <super admin>`.
+- The command needs shell access on the server, plus the named Super Admin's password.
+- The reference to the written letter from church leadership is stored on the audit entry.
+- The Bishop role moves to the named user, and current holders lose it.
+- Every user with church-wide scope is notified.
+
+**Invariant: at least one active Bishop, and normally exactly one.** The server refuses:
+- removing the Bishop role from the last active holder;
+- deactivating the last active Bishop;
+- assigning or removing the Bishop role through the ordinary `/users/{id}/roles` endpoints. Only the handover and the CLI can do that.
+
+`create-user --role bishop` works only when there is no active Bishop, i.e. at install.
+
+**Who may act:** the "who" here is the Bishop *role* itself, so these steps check the `bishop` and `super_admin` system roles directly rather than a permission key.
+
+## ADR-032 — Anonymise members in place
+**Date:** 2026-12-05 · **Status:** accepted (refines ADR-014; owner to confirm)
+
+**Context.** ADR-014 says to re-link a removed person's attendance and finance rows to one shared "Removed member" row. That breaks the "one check-in per member per service" unique index as soon as two removed people attended the same service. It would also merge them into one person in "unique people per Sunday" counts.
+
+**Decision.** When a deletion request is approved, the member row itself becomes a "Removed member". All of the following happen in one transaction:
+- **Name and personal fields:**
+  - `full_name` is set to "Removed member".
+  - Phone, location, date of birth and year of birth are cleared.
+  - The invited-by and guardian links are cleared.
+  - Consent is set to withdrawn, and the member is opted out of SMS.
+  - `anonymised_at` and `deleted_at` are set.
+- **Notes and links:**
+  - Pastoral notes are deleted.
+  - The member is removed from their household.
+  - Department memberships are ended.
+  - Leadership is removed, which also removes the derived scope.
+  - Other members' invited-by and guardian links to this person are cleared.
+- **Login:** a linked login is deactivated, its sessions and roles are removed, and its email and phone are replaced with a non-personal placeholder (`removed-<id>@removed.invalid`). Earlier audit entries about that login have their before/after values redacted.
+- **History:** attendance and finance rows keep pointing at the same row, so counts stay correct. Gender and age group are kept, so past category counts don't change.
+- **Later phases:** form answers, message phones and import crops are cleared too, as those tables arrive (Phases 3, 8 and 10).
+- **Audit entries never hold personal data.**
+  - Member audit entries record changed field names, not values.
+  - The anonymisation entry records only the request id.
+
+The `is_placeholder` column is no longer needed for this, and stays unused.

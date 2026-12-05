@@ -1,6 +1,6 @@
 # Data Model
 
-Version 0.1 · 2026-12-04. Refined from brief §5 plus owner answers. Tables are created in the phase that first needs them (column **Ph**).
+Version 0.2 · 2026-12-05. Refined from brief §5 plus owner answers. Tables are created in the phase that first needs them (column **Ph**).
 
 ## Conventions
 - PK `id uuid` everywhere (client-generated for offline-created rows, ADR-007).
@@ -81,22 +81,23 @@ erDiagram
 | `users` | 1 | member_id → members (**unique**; required for every user except super admin, ADR-020), email (unique, nullable, stored lower-case), phone (unique, nullable, E.164), CHECK one of email/phone present, password_hash (argon2id), is_active, last_login_at, must_change_password. |
 | `auth_sessions` | 1 | user_id, token_hash (SHA-256, unique), family_id, expires_at, rotated_at, revoked_at, user_agent, ip. Rotation + reuse detection (ADR-005, ADR-027). |
 | `roles` | 1 | name (unique), description, is_system (seeded; cannot be deleted, can be edited), system_key (unique: bishop, secretary, department_leader, assistant_department_leader, gate_usher, treasurer, super_admin). |
-| `permissions` | 1 | **key (PK)**, e.g. `members.view`; group (for the role editor), description, is_sensitive (`finance.*`, `pastoral_notes.*`, `members.approve_deletion`). Synced from code by `flask sync-permissions`. |
+| `permissions` | 1 | **key (PK)**, e.g. `members.view`; group (for the role editor), description, is_sensitive (`finance.*`, `pastoral_notes.*`, `members.approve_deletion`). Synced from code by `flask sync-permissions`, which also keeps `finance.grant` / `pastoral_notes.grant` on the Bishop role only (ADR-030). |
 | `role_permissions` | 1 | role_id, permission_key. PK (role_id, permission_key). |
 | `user_roles` | 1 | user_id, role_id, scope (church/departments), granted_by, `derived_from_leadership bool`, department_leader_id (unique, ON DELETE CASCADE — removing the leader removes the derived scope) (ADR-010). |
 | `user_role_departments` | 1 | user_role_id, department_id. Scope includes descendants. |
+| `bishop_handovers` | 2 | from_user_id, to_user_id, status (pending/confirmed/completed/rejected/cancelled), note, decided_by, decided_at, previous_role_id, completed_at. At most one open (pending/confirmed) handover (unique partial index). ADR-031. |
 
 ### People
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `members` | 1 | *(table in Phase 1, ADR-028; endpoints in Phase 2)* full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_status (pending/given/withdrawn), consent_given_at, consent_method (form/verbal/paper/app), consent_recorded_by (ADR-021), `sms_opt_out bool`, source (manual/sheet/image/form/gate/seed), import_batch_id, created_by, is_placeholder (the single "Removed member" row, ADR-014), anonymised_at, timestamps, deleted_at. Indexes: trigram on name_normalised, phone, (status). Dedupe key: name_normalised + phone. |
-| `households` | 2 | name, timestamps, deleted_at. |
-| `household_members` | 2 | household_id, member_id (unique — one household per member), relationship (parent/child/spouse/other). *(Replaces brief's `members.household_id` so the relationship label has a home.)* |
+| `members` | 1 | *(table in Phase 1, ADR-028; endpoints in Phase 2)* full_name, `name_normalised` (lower, unaccented, collapsed spaces — for dedupe/search), phone (nullable), location, gender (male/female), age_group (adult/child), birth_year, date_of_birth, status (visitor/member/inactive), first_visit_date, invited_by_member_id, became_member_at, membership_approved_by (users), guardian_member_id (children), consent_status (pending/given/withdrawn), consent_given_at, consent_method (form/verbal/paper/app), consent_recorded_by (ADR-021), `sms_opt_out bool`, source (manual/sheet/image/form/gate/seed), import_batch_id, created_by, is_placeholder (unused since ADR-032), anonymised_at, timestamps, deleted_at. Indexes: name_normalised (btree + trigram GIN, `pg_trgm`), phone, (status). Dedupe key: name_normalised + phone. |
+| `households` | 2 | name, timestamps, deleted_at. Soft delete removes its `household_members` rows. |
+| `household_members` | 2 | household_id, member_id (unique — one household per member), relationship (parent/child/spouse/other; model attribute `relation`). *(Replaces brief's `members.household_id` so the relationship label has a home.)* |
 | `departments` | 1 | name, parent_id (tree), description, active, timestamps, deleted_at. Unique (parent_id, name) with NULLS NOT DISTINCT. Table in Phase 1 (ADR-028); endpoints in Phase 2. |
-| `department_members` | 2 | member_id, department_id, role_in_department, joined_at, left_at. Unique active membership (member_id, department_id) where left_at is null. |
+| `department_members` | 2 | member_id, department_id, role_in_department, joined_at, left_at. Unique active membership (member_id, department_id) where left_at is null. Leaving sets `left_at` (history kept). |
 | `department_leaders` | 1 | department_id, member_id, kind (leader/assistant); unique (department_id, member_id). **Source of truth** for leader scope (ADR-010). The user is found through `users.member_id` (ADR-028). |
-| `pastoral_notes` | 2 | member_id, body, author_id, created_at. Gated by `pastoral_notes.*`; reads audited. |
-| `deletion_requests` | 2 | member_id, requested_by, reason, status (pending/approved/rejected/completed), approved_by (holder of `members.approve_deletion`), decided_at, completed_at (ADR-014). |
+| `pastoral_notes` | 2 | member_id, body, author_id, timestamps. Gated by `pastoral_notes.*`; reads audited; only the author edits; deleted on anonymisation. |
+| `deletion_requests` | 2 | member_id, requested_by, reason (cleared on completion), status (pending/rejected/completed), decided_by (holder of `members.approve_deletion`), decided_at, decision_note. One pending request per member (partial unique index). Approval anonymises the member **in place** (ADR-032). |
 
 ### Sunday services
 | Table | Ph | Columns / notes |

@@ -39,7 +39,11 @@ Start the API (`make api-dev`) and a production build of the web app (`pnpm buil
 ```bash
 flask --app wsgi sync-permissions
 flask --app wsgi create-superadmin --email you@example.com
-flask --app wsgi create-user --role bishop --name "Full Name" --gender male --phone 07XXXXXXXX
+flask --app wsgi create-user --role bishop --name "Full Name" --gender male --phone 07XXXXXXXX  # first Bishop only
+```
+Later Bishops change through **Settings → Bishop role** (the Bishop starts, a Super Admin confirms). If the Bishop is unavailable, a Super Admin runs, on the server:
+```bash
+flask --app wsgi emergency-bishop --to <new bishop email/phone> --reference "<letter ref>" --by <super admin email/phone>
 ```
 
 ## Layout

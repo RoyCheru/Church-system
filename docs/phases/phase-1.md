@@ -1,6 +1,6 @@
 # Phase 1 — Foundation: auth, permissions, design system, app shell
 
-Status: awaiting owner review · Started 2026-12-04 · Built 2026-12-05
+Status: ✅ approved 2026-12-05 · Started 2026-12-04 · Built 2026-12-05
 
 ## Goal
 Every seeded role can log in and sees the navigation its permissions allow. All permission rules are enforced and tested on the server. The v0 design system and app shell are in place for every later screen.

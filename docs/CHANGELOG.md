@@ -4,6 +4,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 2 (2026-12-05)
+- **Members API:** scoped list with search (name, location, phone with contacts permission), category/status/department/location filters and header counts; create/edit with duplicate warning; soft delete; confirm membership; consent; pastoral notes (gated, reads audited, author-only edits); per-member data export (audited).
+- **Delete-on-request:** request → Bishop approves or rejects → member anonymised in place (ADR-032). Member audit entries never contain personal values.
+- **Households** (church scope) and **departments**: tree with roll-up counts, CRUD with cycle and delete rules, department members, leaders with derived scope.
+- **Q-18 (ADR-030):** `finance.grant` and `pastoral_notes.grant`, Bishop only; holding finance permissions no longer lets anyone pass them on.
+- **Q-19 (ADR-031):** two-person Bishop handover in the app; `flask emergency-bishop` with a letter reference; there is always an active Bishop.
+- **Database:** migration 0003 (households, household members, department members, pastoral notes, deletion requests, Bishop handovers, `pg_trgm` index).
+- **Web:** members list, add/edit form with live category badge, member profile *Details* tab, departments tree and detail, Settings cards for the Bishop handover and deletion requests; shared member picker.
+- **Seed:** department memberships, leaders for every department, two households, an invited visitor and a pastoral note.
+- **Tests:** 141 pytest (leader scoping from both sides, matrix over Phase 2 routes, handover, anonymisation), 45 Vitest, 36 Playwright (desktop + Pixel 7).
+
+### Changed — Phase 2
+- Granting finance or pastoral-note access needs the Bishop's grant keys (was: any holder).
+- The Bishop role can't be given or removed through Users & roles; use the handover.
+- `create-user --role bishop` works only when no active Bishop exists.
+
 ### Added — Phase 1 (2026-12-05)
 - **Auth:**
   - Login with phone (any Kenyan format) or email.

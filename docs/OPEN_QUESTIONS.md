@@ -10,8 +10,7 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
 | Q-17 | Voiding after the register is closed is limited to "Secretary/Bishop". To keep roles as data, the plan authorises it as `attendance.gate` + `members.edit` at church scope, which is held by exactly those roles by default. OK, or should it be a dedicated permission? | Use the permission combination; no new key. | Phase 4 |
-| Q-18 | Taken literally, the holder rule lets a Treasurer (record + verify) give the Treasurer role to someone else, without the Bishop. Is that OK, or should only the Bishop be able to grant finance permissions? | Allowed (literal rule). It is audited and the Bishop is notified each time. Restricting it would need a new rule, e.g. "only Bishop-role holders grant finance". | Phase 9 |
-| Q-19 | With the default seeds, nobody holds both `roles.manage` and the finance permissions, so the Bishop *role* can only be given through the server command (`flask create-user --role bishop`). Is that the process you want for a new Bishop? | Yes: a new Bishop is a rare, deliberate event handled by the developer on the server. | Phase 11 |
+| Q-20 | Anonymising a removed member **in place** (ADR-032) instead of re-linking their history to one shared "Removed member" row (ADR-014). The shared row would break the one-check-in-per-service rule and merge removed people into one in Sunday counts. OK? | In place, as in ADR-032. | Phase 2 review |
 
 ## Resolved
 
@@ -40,3 +39,5 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-21 | Q-12 Africa's Talking | Owner creates the account and sender ID; sandbox + mock until then; sender ID from settings. | — |
 | R-22 | Q-13 Undo check-in | Void, never delete; open: original usher or `attendance.gate`; closed: Secretary/Bishop + reason, audited. | ADR-022 |
 | R-23 | Q-14 Retention | Configurable defaults; to confirm with the Bishop (Q-16). | ADR-024 |
+| R-24 | Q-18 Who grants finance | Bishop only, via `finance.grant`; same for `pastoral_notes.grant`; self-grant blocked. | ADR-030 |
+| R-25 | Q-19 New Bishop | In-app handover confirmed by a Super Admin; emergency CLI with a letter reference; always at least one active Bishop. | ADR-031 |

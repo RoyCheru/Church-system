@@ -41,38 +41,57 @@ While `must_change_password` is true, every other endpoint returns 403 `password
 | POST | `/users` (invite) | `roles.manage`. Body: `member_id` **or** `full_name` + `gender` (+ `location`); `phone` and/or `email`; optional `role {role_id, scope, department_ids}`. Returns `{user, temporary_password}` (shown once). |
 | PATCH | `/users/{id}` | `roles.manage` — `email`, `phone` |
 | POST | `/users/{id}/reset-password` | `roles.manage` (not yourself). Returns `{user, temporary_password}`; revokes sessions. |
-| POST | `/users/{id}/deactivate` · `/activate` | `roles.manage` (not yourself) |
-| POST | `/users/{id}/roles` | role admin view **plus** the grant rules (ADR-011/026): non-sensitive permissions in the role need `roles.manage`; sensitive ones need the actor to hold them; no self-grant of sensitive roles; user must be linked to a member unless the role is Super Admin (ADR-020). |
+| POST | `/users/{id}/deactivate` · `/activate` | `roles.manage` (not yourself; deactivating the last active Bishop → 409, ADR-031) |
+| POST | `/users/{id}/roles` | role admin view **plus** the grant rules (ADR-026, ADR-030): non-sensitive permissions in the role need `roles.manage`; `finance.*` needs `finance.grant`, `pastoral_notes.*` needs `pastoral_notes.grant` (Bishop only), `members.approve_deletion` needs a holder; no self-grant of sensitive roles; the Bishop role → 409 `bishop_handover_required` (ADR-031); user must be linked to a member unless the role is Super Admin (ADR-020). |
 | DELETE | `/users/{id}/roles/{user_role_id}` | same rules; leadership-derived roles → 409 (change them under Departments). |
 | GET | `/permissions` | role admin view |
 | GET | `/roles` | role admin view (includes `user_count`) |
 | POST | `/roles` | `roles.manage` (+ holder rule for any sensitive permission) |
-| PATCH | `/roles/{id}` | rename/describe: `roles.manage`; permission changes: per-permission rules above |
+| PATCH | `/roles/{id}` | rename/describe: `roles.manage`; permission changes: per-permission rules above; `finance.grant` / `pastoral_notes.grant` → 409 `reserved_permission` (ADR-030) |
 | DELETE | `/roles/{id}` | `roles.manage`; system roles and roles in use → 409 |
 | GET | `/settings` | authenticated |
 | PATCH | `/settings` | `settings.manage` — `name`, `branch`, `location`, `logo_url`, `sms_sender_id` (≤ 11 alphanumerics), `sms_rate_cents`, `service_times[{weekday, time HH:MM, title}]`. Rules and message toggles become editable with their features. |
 | GET | `/audit-logs?entity=&entity_id=&action=` | `audit.view` |
 | GET | `/notifications` (own, with `unread_count`) · POST `/notifications/{id}/read` · POST `/notifications/read-all` | authenticated |
 
-## Members, households, departments (Phase 2)
+## Members, households, departments (Phase 2) ✅
+Scoping: `members.view` decides who is visible. Church scope sees everyone; a department scope sees members with an active membership in, or a leadership of, a department in scope (sub-teams included). **Members outside your scope return 404.** Phone numbers are returned only with `members.view_contacts` for that member (`phone_hidden: true` otherwise). Gate ushers get 403 (ADR-012). Member audit entries list changed field names, never values (ADR-032).
+
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/members` | `members.view` (scoped; contacts need `members.view_contacts`; ushers 403) |
-| POST | `/members` | `members.edit` |
-| GET | `/members/{id}` | `members.view` (scoped) |
-| PATCH/DELETE | `/members/{id}` | `members.edit` (soft delete) |
+| GET | `/members?q=&category=man\|woman\|child&status=&department_id=&location=&page=&page_size=` | `members.view` (scoped). `q` matches name, location and, with contacts permission, phone. Response adds `counts {people, men, women, children, visitors, inactive}`, `can_add`, `can_search_phone`. |
+| GET | `/members/locations` | `members.view` — most common locations in scope |
+| GET | `/members/duplicates?name=&phone=&exclude=` | `members.edit` |
+| GET | `/members/{id}` | `members.view` (scoped). Details payload: departments (with `leader_kind`, `is_member`), household, guardian, children, invited_by, invited, consent, deletion request, `can {…}` flags. |
+| POST | `/members` | `members.edit`. Same normalised name or phone → 409 `duplicate_member` with `details.matches`, unless `confirm_duplicate: true`. Status `member` needs `members.approve_membership`. A department-scoped editor must add the person to one of their departments. |
+| PATCH | `/members/{id}` | `members.edit` for that member; department changes checked per department; visitor → member needs `members.approve_membership`. |
+| DELETE | `/members/{id}` | `members.edit` — soft delete; 409 if the person has an active login or leads a department. |
 | POST | `/members/{id}/confirm-membership` | `members.approve_membership` |
-| GET | `/members/duplicates?name=&phone=` | `members.edit` |
-| GET/POST | `/members/{id}/pastoral-notes` | `pastoral_notes.view` 🔍 / `pastoral_notes.edit` |
-| GET | `/members/{id}/export` | `members.export_data` 🔍 (data-access request) |
-| POST | `/members/{id}/consent` | `members.edit` (record verbal/paper consent or withdrawal) |
-| POST | `/members/{id}/deletion-requests` | `members.edit` |
-| POST | `/deletion-requests/{id}/approve` · `/reject` | `members.approve_deletion` (Bishop; see Q-07) |
-| GET/POST | `/households` · GET/PATCH/DELETE `/households/{id}` | `households.manage` |
-| GET | `/departments` (tree) · `/departments/{id}` | `members.view` (scoped) |
-| POST/PATCH/DELETE | `/departments[/{id}]` | `departments.manage` |
-| GET/POST/DELETE | `/departments/{id}/members` | `departments.manage` (leaders: view scoped) |
-| GET/POST/DELETE | `/departments/{id}/leaders` | `departments.manage` (updates derived scope, ADR-010) |
+| POST | `/members/{id}/consent` | `members.edit` — `{status: given\|withdrawn, method: form\|verbal\|paper\|app}` (method required for given) |
+| GET | `/members/{id}/pastoral-notes` | `pastoral_notes.view` 🔍 (every read audited) |
+| POST | `/members/{id}/pastoral-notes` · PATCH `/members/{id}/pastoral-notes/{note_id}` | `pastoral_notes.edit`; edit = author only |
+| GET | `/members/{id}/export` | `members.export_data` 🔍 — JSON file of everything held; pastoral notes only if the exporter may read them |
+| POST | `/members/{id}/deletion-requests` | `members.edit` — `{reason}`; one pending per member; notifies approvers |
+| GET | `/deletion-requests?status=pending\|rejected\|completed` | `members.approve_deletion` or `members.edit` |
+| POST | `/deletion-requests/{id}/approve` · `/reject` | `members.approve_deletion` — approve anonymises in place (ADR-032); the last active Bishop can't be anonymised |
+| GET/POST | `/households` (`?q=`) · GET/PATCH/DELETE `/households/{id}` | `households.manage` at **church scope** |
+| POST | `/households/{id}/members` · DELETE `/households/{id}/members/{member_id}` | same; `{member_id, relation: parent\|child\|spouse\|other}`; one household per member (409) |
+| GET | `/departments` (tree) | `members.view` or `departments.manage` (scoped: a sub-team leader sees only the sub-team). Nodes: `member_count` (distinct, incl. sub-teams), `direct_member_count`, `leaders`, `can_manage`, `sub_teams`. |
+| GET | `/departments/{id}` | same; adds `parent`, `members` |
+| POST | `/departments` | `departments.manage` for the parent (church scope for top level); name unique per parent |
+| PATCH | `/departments/{id}` | `departments.manage`; moving under its own sub-team → 422 |
+| DELETE | `/departments/{id}` | `departments.manage`; 409 while live sub-teams exist; removes leaders (and derived scope) and ends memberships |
+| GET/POST | `/departments/{id}/members` · DELETE `/departments/{id}/members/{member_id}` | view: `members.view` for the department; change: `departments.manage` |
+| GET/POST | `/departments/{id}/leaders` · DELETE `/departments/{id}/leaders/{leader_id}` | change: `departments.manage`; `{member_id, kind: leader\|assistant}`; adults only; derived scope updated in the same transaction (ADR-010) |
+
+## Bishop handover (Phase 2, ADR-031) ✅
+| Method | Path | Who |
+|---|---|---|
+| GET | `/bishop-handovers` | Bishop or Super Admin — `{current, items, placement_roles}` |
+| POST | `/bishop-handovers` | the Bishop — `{to_member_id, note?}`; the member needs an active login; one open handover at a time |
+| POST | `/bishop-handovers/{id}/cancel` | the Bishop who started it, while pending |
+| POST | `/bishop-handovers/{id}/confirm` · `/reject` | a Super Admin who is neither Bishop in the handover |
+| POST | `/bishop-handovers/{id}/place-previous` | the new Bishop — `{role_id \| null}`: any church-wide role except Bishop and Super Admin |
 
 ## Imports (Phase 3)
 | Method | Path | Permission |
@@ -160,5 +179,5 @@ While `must_change_password` is true, every other endpoint returns 403 `password
 ## Data & privacy (Phases 2, 11)
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/exports/all-data.xlsx` | `members.export_data` 🔍 (finance sheets only with `finance.view_individual`) |
+| GET | `/exports/all-data.xlsx` | `members.export_data` 🔍 (finance sheets only with `finance.view_individual`) — **Phase 11**; Phase 2 delivers the per-member export above |
 | GET | `/settings/backup-status` | `settings.manage` |
