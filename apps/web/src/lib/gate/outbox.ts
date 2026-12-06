@@ -1,0 +1,259 @@
+/**
+ * Gate actions, recorded on the phone first and synced later (ADR-007, ADR-022, ADR-035).
+ *
+ * Every tap writes to IndexedDB at once, so the screen never waits for the network. The outbox
+ * is sent in order, in batches; the same item sent twice is harmless on the server.
+ */
+import {
+  checkinKey,
+  gateDb,
+  nameKey,
+  type GatePerson,
+  type LocalCheckin,
+  type OutboxEntry,
+  type SyncItem,
+  type VisitorItem,
+} from "@/lib/gate/db";
+
+export const BATCH = 200;
+
+export type SyncResult = {
+  id: string;
+  kind: SyncItem["kind"];
+  status: "ok" | "duplicate" | "rejected";
+  reason?: string;
+  attendance_id?: string;
+  member_id?: string;
+};
+
+export type Problem = { name: string; reason: string };
+
+function uuid(): string {
+  return crypto.randomUUID();
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+/** One tap on "Present". Returns false if the person was already in. */
+export async function checkIn(serviceId: string, memberId: string): Promise<boolean> {
+  const db = gateDb();
+  return db.transaction("rw", [db.checkins, db.outbox], async () => {
+    const key = checkinKey(serviceId, memberId);
+    if (await db.checkins.get(key)) return false;
+    const id = uuid();
+    const at = nowIso();
+    await db.checkins.put({
+      key,
+      service_id: serviceId,
+      member_id: memberId,
+      attendance_id: id,
+      at,
+      method: "gate",
+      pending: true,
+    });
+    await db.outbox.add({
+      item: { kind: "checkin", id, service_id: serviceId, member_id: memberId, at },
+      created_at: at,
+    });
+    return true;
+  });
+}
+
+/**
+ * Tap again: undo a check-in. Not yet sent → simply dropped (nothing reached the server).
+ * Already on the server → a void is queued (ADR-022: never deleted).
+ */
+export async function undoCheckIn(serviceId: string, memberId: string): Promise<void> {
+  const db = gateDb();
+  await db.transaction("rw", [db.checkins, db.outbox, db.people], async () => {
+    const key = checkinKey(serviceId, memberId);
+    const local = await db.checkins.get(key);
+    if (!local) return;
+    const queued = await db.outbox
+      .filter(
+        (e) =>
+          (e.item.kind === "checkin" || e.item.kind === "visitor") &&
+          ("attendance_id" in e.item ? e.item.attendance_id : e.item.id) === local.attendance_id,
+      )
+      .first();
+    await db.checkins.delete(key);
+    if (queued?.seq !== undefined) {
+      await db.outbox.delete(queued.seq);
+      // A visitor who was never sent disappears with their only check-in.
+      if (queued.item.kind === "visitor") await db.people.delete(queued.item.id);
+      return;
+    }
+    await db.outbox.add({
+      item: { kind: "void", id: uuid(), attendance_id: local.attendance_id },
+      created_at: nowIso(),
+    });
+  });
+}
+
+export type NewVisitor = {
+  full_name: string;
+  phone: string | null;
+  gender: "male" | "female";
+  age_group: "adult" | "child";
+  invited_by_member_id: string | null;
+};
+
+/** "New visitor": a person on this phone at once, checked in, and queued for the server. */
+export async function addVisitor(serviceId: string, v: NewVisitor): Promise<GatePerson> {
+  const db = gateDb();
+  const memberId = uuid();
+  const attendanceId = uuid();
+  const at = nowIso();
+  const name = v.full_name.replace(/\s+/g, " ").trim();
+  const digits = (v.phone ?? "").replace(/\D/g, "");
+  const person: GatePerson = {
+    id: memberId,
+    full_name: name,
+    category: v.age_group === "child" ? "child" : v.gender === "male" ? "man" : "woman",
+    location: null,
+    phone_last3: digits.length >= 3 ? digits.slice(-3) : null,
+    status: "visitor",
+    visit_count: 0, // Sundays before today
+    name_key: nameKey(name),
+  };
+  const item: VisitorItem = {
+    kind: "visitor",
+    id: memberId,
+    attendance_id: attendanceId,
+    service_id: serviceId,
+    at,
+    ...v,
+    full_name: name,
+  };
+  await db.transaction("rw", [db.people, db.checkins, db.outbox], async () => {
+    await db.people.put(person);
+    await db.checkins.put({
+      key: checkinKey(serviceId, memberId),
+      service_id: serviceId,
+      member_id: memberId,
+      attendance_id: attendanceId,
+      at,
+      method: "gate",
+      pending: true,
+    });
+    await db.outbox.add({ item, created_at: at });
+  });
+  return person;
+}
+
+export async function pendingCount(): Promise<number> {
+  return gateDb().outbox.count();
+}
+
+/**
+ * Send the outbox. ``send`` posts one batch to /sync; if it throws (offline, server down),
+ * everything stays queued for next time. Returns the problems the usher should see.
+ */
+export async function flush(
+  send: (items: SyncItem[]) => Promise<SyncResult[]>,
+): Promise<Problem[]> {
+  const db = gateDb();
+  const problems: Problem[] = [];
+  for (;;) {
+    const batch: OutboxEntry[] = await db.outbox.orderBy("seq").limit(BATCH).toArray();
+    if (batch.length === 0) break;
+    const results = await send(batch.map((e) => e.item));
+    const byId = new Map(results.map((r) => [r.id, r]));
+    await db.transaction("rw", [db.checkins, db.outbox, db.people], async () => {
+      for (const entry of batch) {
+        const result = byId.get(entry.item.id);
+        if (!result) continue; // not answered: keep it for the next round
+        const stillQueued = await db.outbox.get(entry.seq!);
+        if (!stillQueued) {
+          // Undone on the phone while this batch was in flight. If the record is ours (not another
+          // usher's earlier one), the server now has it, so void it.
+          if (entry.item.kind !== "void" && result.status === "ok" && result.attendance_id) {
+            await db.outbox.add({
+              item: { kind: "void", id: uuid(), attendance_id: result.attendance_id },
+              created_at: nowIso(),
+            });
+          }
+          continue;
+        }
+        await applyResult(entry, result, problems);
+        await db.outbox.delete(entry.seq!);
+      }
+    });
+    if (results.length < batch.length) break; // partial answer: try the rest later
+  }
+  return problems;
+}
+
+async function applyResult(entry: OutboxEntry, r: SyncResult, problems: Problem[]) {
+  const db = gateDb();
+  const item = entry.item;
+  if (item.kind === "void") {
+    if (r.status === "rejected") {
+      problems.push({ name: "A correction", reason: r.reason ?? "Not accepted." });
+    }
+    return;
+  }
+  const key = checkinKey(item.service_id, item.kind === "visitor" ? item.id : item.member_id);
+  const local: LocalCheckin | undefined = await db.checkins.get(key);
+  if (r.status === "rejected") {
+    const person =
+      item.kind === "visitor" ? item.full_name : (await db.people.get(item.member_id))?.full_name;
+    problems.push({ name: person ?? "Someone", reason: r.reason ?? "Not accepted." });
+    await db.checkins.delete(key);
+    if (item.kind === "visitor") await db.people.delete(item.id);
+    return;
+  }
+  // ok, or someone else checked them in first: keep the server's record id.
+  if (local) {
+    await db.checkins.put({
+      ...local,
+      attendance_id: r.attendance_id ?? local.attendance_id,
+      pending: false,
+    });
+  }
+}
+
+/** Has this phone queued a void for that record? */
+async function voidQueued(attendanceId: string): Promise<boolean> {
+  const n = await gateDb()
+    .outbox.filter((e) => e.item.kind === "void" && e.item.attendance_id === attendanceId)
+    .count();
+  return n > 0;
+}
+
+export type ServerRecord = {
+  id: string;
+  member_id: string;
+  checked_in_at: string;
+  method: "gate" | "early_arrival_by_leader";
+  voided_at: string | null;
+};
+
+/** Merge the server's view (other ushers, leaders' early arrivals) into this phone's. */
+export async function mergeServerRecords(serviceId: string, records: ServerRecord[]) {
+  const db = gateDb();
+  await db.transaction("rw", [db.checkins, db.outbox], async () => {
+    for (const r of records) {
+      const key = checkinKey(serviceId, r.member_id);
+      const local = await db.checkins.get(key);
+      if (r.voided_at) {
+        // Only drop our copy if it is this very record (not a newer local tap).
+        if (local && local.attendance_id === r.id) await db.checkins.delete(key);
+        continue;
+      }
+      if (await voidQueued(r.id)) continue; // we undid it; the server hasn't heard yet
+      if (local && local.pending) continue; // ours will merge into it on sync
+      await db.checkins.put({
+        key,
+        service_id: serviceId,
+        member_id: r.member_id,
+        attendance_id: r.id,
+        at: r.checked_in_at,
+        method: r.method,
+        pending: false,
+      });
+    }
+  });
+}

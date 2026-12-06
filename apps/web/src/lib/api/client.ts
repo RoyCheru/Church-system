@@ -56,6 +56,15 @@ async function toApiError(res: Response): Promise<ApiError> {
 }
 
 let refreshing: Promise<string | null> | null = null;
+let lastRefreshOffline = false;
+
+/**
+ * Did the last refresh fail because the network was down (as opposed to the server refusing
+ * the session)? Offline is not a logout (ADR-035): the gate keeps working.
+ */
+export function refreshFailedOffline(): boolean {
+  return lastRefreshOffline;
+}
 
 async function doRefresh(): Promise<string | null> {
   try {
@@ -64,10 +73,12 @@ async function doRefresh(): Promise<string | null> {
       credentials: "include",
       headers: CSRF_HEADERS,
     });
+    lastRefreshOffline = false;
     if (!res.ok) return null;
     const body = (await res.json()) as { access_token: string };
     return body.access_token;
   } catch {
+    lastRefreshOffline = true;
     return null;
   }
 }
@@ -82,7 +93,8 @@ export function refreshAccessToken(): Promise<string | null> {
       : doRefresh();
     refreshing = run
       .then((token) => {
-        setAccessToken(token);
+        // No network: keep what we have instead of signing the person out.
+        if (token !== null || !lastRefreshOffline) setAccessToken(token);
         return token;
       })
       .finally(() => {

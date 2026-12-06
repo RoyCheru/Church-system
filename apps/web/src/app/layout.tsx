@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible, Source_Serif_4 } from "next/font/google";
 
 import "./globals.css";
+import { ServiceWorker } from "@/components/church/service-worker";
+
 import { Providers } from "./providers";
 
 const atkinson = Atkinson_Hyperlegible({
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <Providers>{children}</Providers>
+        <ServiceWorker />
       </body>
     </html>
   );

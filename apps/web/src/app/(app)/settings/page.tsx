@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Cross, LogOut, Plus } from "lucide-react";
+import { ChevronRight, Cross, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { RequireNav } from "@/components/church/guard";
@@ -13,8 +13,8 @@ import { BishopHandoverCard } from "@/components/settings/bishop-handover";
 import { DeletionRequestsCard } from "@/components/settings/deletion-requests";
 import { RoleBadge } from "@/components/settings/role-badge";
 import { RoleEditor } from "@/components/settings/role-editor";
-import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api/types";
+import { LogoutButton } from "@/components/church/logout-button";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { canViewRoleAdmin } from "@/lib/auth/permissions";
 import { useChurchSettings, useRoles, useUsers } from "@/lib/queries";
@@ -45,7 +45,7 @@ function formatTime(t: string): string {
 }
 
 export default function SettingsPage() {
-  const { me, logout } = useAuth();
+  const { me } = useAuth();
   const church = useChurchSettings();
   const roleAdmin = canViewRoleAdmin(me);
   const users = useUsers(roleAdmin);
@@ -141,9 +141,7 @@ export default function SettingsPage() {
         <BishopHandoverCard />
         {roleAdmin && <RoleEditor />}
 
-        <Button variant="danger" size="xl" onClick={() => void logout()}>
-          <LogOut className="size-5" aria-hidden="true" /> Log out
-        </Button>
+        <LogoutButton />
       </div>
     </RequireNav>
   );

@@ -1,20 +1,20 @@
 "use client";
 
-import { ChevronRight, KeyRound, Lock, LogOut } from "lucide-react";
+import { ChevronRight, KeyRound, Lock } from "lucide-react";
 import Link from "next/link";
 
 import { InitialsAvatar } from "@/components/church/list-row";
 import { PageHeader } from "@/components/church/page-header";
 import { SectionCard } from "@/components/church/section-card";
 import { StatusBadge } from "@/components/church/status-badge";
-import { Button } from "@/components/ui/button";
+import { LogoutButton } from "@/components/church/logout-button";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { formatPhone } from "@/lib/phone";
 import { visibleNav } from "@/lib/nav";
 import { initials } from "@/lib/text";
 
 export default function MorePage() {
-  const { me, logout } = useAuth();
+  const { me } = useAuth();
   if (!me) return null;
   const items = visibleNav(me);
   return (
@@ -64,10 +64,7 @@ export default function MorePage() {
           <KeyRound className="size-5" aria-hidden="true" />
           Change password
         </Link>
-        <Button variant="danger" size="xl" onClick={() => void logout()}>
-          <LogOut className="size-5" aria-hidden="true" />
-          Log out
-        </Button>
+        <LogoutButton />
       </SectionCard>
     </div>
   );
