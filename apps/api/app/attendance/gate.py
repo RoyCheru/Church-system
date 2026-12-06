@@ -1,12 +1,13 @@
 """What the gate may see about people (ADR-012) and the presence rule (ADR-013).
 
-Gate fields only: id, full_name, category, location, phone_last3, status, visit_count.
+Gate fields only: id, full_name, category, location, phone_last3, status, visit_count
+(Sundays present before today).
 Never the full phone number, never contacts, notes or departments.
 """
 
 import re
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, column, func, or_, select, table
@@ -22,14 +23,27 @@ sunday_presence = table("sunday_presence", column("member_id"), column("date"))
 SEARCH_LIMIT = 20
 
 
-def visit_counts(member_ids: list[uuid.UUID] | None = None) -> dict[uuid.UUID, int]:
-    """Distinct dates present (PRD §6: visit count = distinct Sundays present)."""
+def visit_counts(
+    member_ids: list[uuid.UUID] | None = None, before: date | None = None
+) -> dict[uuid.UUID, int]:
+    """Distinct dates present (PRD §6: visit count = distinct Sundays present).
+
+    With ``before``, only earlier dates count: the gate shows "2nd visit" for today.
+    """
     stmt = select(sunday_presence.c.member_id, func.count()).group_by(sunday_presence.c.member_id)
+    if before is not None:
+        stmt = stmt.where(sunday_presence.c.date < before)
     if member_ids is not None:
         if not member_ids:
             return {}
         stmt = stmt.where(sunday_presence.c.member_id.in_(member_ids))
     return {m: int(n) for m, n in db.session.execute(stmt)}
+
+
+def _today() -> date:
+    from app.attendance.services import nairobi_today
+
+    return nairobi_today()
 
 
 def gate_fields(m: Member, visits: int) -> dict[str, Any]:
@@ -60,7 +74,7 @@ def cache(since: datetime | None) -> dict[str, Any]:
     members = list(db.session.scalars(stmt.order_by(Member.name_normalised)))
     live = [m for m in members if m.deleted_at is None and m.anonymised_at is None]
     removed = [str(m.id) for m in members if m not in live]
-    visits = visit_counts([m.id for m in live] if since is not None else None)
+    visits = visit_counts([m.id for m in live] if since is not None else None, _today())
     return {
         "as_of": as_of.isoformat(),
         "full": since is None,
@@ -97,5 +111,5 @@ def search(q: str) -> list[dict[str, Any]]:
             .limit(SEARCH_LIMIT)
         )
     )
-    visits = visit_counts([m.id for m in rows])
+    visits = visit_counts([m.id for m in rows], _today())
     return [gate_fields(m, visits.get(m.id, 0)) for m in rows]
