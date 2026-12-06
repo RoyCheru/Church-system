@@ -1,6 +1,6 @@
 # Phase 3: Onboarding imports (sheet + photo of a paper register)
 
-Status: awaiting owner review · Started 2026-12-05 · Built 2026-12-05
+Status: approved 2026-12-06 · Started 2026-12-05 · Built 2026-12-05
 
 ## Goal
 The Secretary can bring the existing congregation into the system in two ways: by uploading a spreadsheet, or by photographing paper registers. Both paths end on the same review screen (v2 mockups). **Nothing is written to `members` until a person confirms the import.** A batch can be undone within 24 hours.

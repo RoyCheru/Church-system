@@ -297,7 +297,7 @@ The incoming member must already have a login. Super Admins invite users, so tha
 The `is_placeholder` column is no longer needed for this, and stays unused.
 
 ## ADR-033 — Undoing an import deletes untouched members
-**Date:** 2026-12-05 · **Status:** proposed (Phase 3)
+**Date:** 2026-12-05 · **Status:** accepted (Phase 3, approved 2026-12-06)
 
 **Decision.** Within 24 hours of saving, an import can be undone. Undo **hard-deletes** the members the batch created, but only those nobody has touched since. A member counts as touched if any of these is true:
 - the row was edited (`updated_at` differs from `created_at`);
@@ -310,7 +310,7 @@ Touched members are kept, and the undo result names them. Fields filled in on ex
 **Why delete rather than soft-delete.** People created by mistake should not stay in the database (data minimisation), and nothing else refers to an untouched member yet. Attendance and finance never point at them, because those arrive in later phases and would make the member "touched" anyway. When attendance arrives (Phase 4), a check-in will also count as touched.
 
 ## ADR-034 — The browser drives photo reading, one page per request
-**Date:** 2026-12-05 · **Status:** proposed (Phase 3)
+**Date:** 2026-12-05 · **Status:** accepted (Phase 3, approved 2026-12-06)
 
 **Decision.** Uploading photos only stores them. The review screen then calls `POST /imports/{id}/pages/{n}/read` for each pending page in turn and shows "Reading page X of Y". Each request reads one page, so no request runs long and the free hosting tier's request timeout is never hit. A page that fails can be retried (at most 3 attempts). If the browser closes, reading continues from the next pending page when the import is opened again.
 
