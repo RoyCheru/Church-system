@@ -64,6 +64,13 @@ def register_cli(app: Flask) -> None:
         reader = build_extraction(settings, FIXTURES)
         click.echo(report(run(reader, folder or FIXTURES), reader.name))
 
+    @app.cli.command("cron-tick")
+    def cron_tick() -> None:
+        """Run one job-runner tick now (what the external cron triggers, ADR-006)."""
+        from app.jobs.runner import tick
+
+        click.echo(tick())
+
     @app.cli.command("sync-permissions")
     def sync_permissions_cmd() -> None:
         """Insert missing permissions, system roles and the settings row (idempotent)."""

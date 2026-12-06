@@ -4,14 +4,16 @@ All demo users share the password in DEMO_PASSWORD. Emails use the reserved .tes
 """
 
 import random
+import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
 
 from app.auth.passwords import hash_password
 from app.authz.leadership import assign_leader
 from app.authz.seed import sync_permissions
+from app.common.time import NAIROBI
 from app.extensions import db
 from app.models import (
     Department,
@@ -268,10 +270,62 @@ def seed_people_extras() -> str:
     return "Seeded Phase 2 demo data (department members, leaders, households, a pastoral note)."
 
 
+def seed_attendance_history() -> str:
+    """Phase 4 demo data: the last four Sundays, closed, with check-ins. Runs once."""
+    from app.attendance import services as svc
+    from app.models import Service, ServiceAttendance
+
+    if db.session.scalar(select(Service.id).limit(1)) is not None:
+        return "Attendance history already present."
+    rng = random.Random(4)  # noqa: S311 - deterministic demo data
+    today = svc.nairobi_today()
+    last_sunday = today - timedelta(days=(today.weekday() + 1) % 7 or 7)
+    people = list(
+        db.session.scalars(
+            select(Member).where(Member.deleted_at.is_(None), Member.status != "visitor")
+        )
+    )
+    # Visitors: Diana came twice, Kelvin once, the others not yet.
+    visits = {"Diana Jeptoo": {2, 3}, "Kelvin Mutiso": {3}}
+    by_name = _by_name()
+    rows = 0
+    for week in range(4):  # 3 = most recent
+        day = last_sunday - timedelta(weeks=3 - week)
+        svc.ensure_services(day)
+        db.session.flush()
+        for service in svc.services_on(day):
+            start = datetime.combine(day, service.start_time, NAIROBI).astimezone(UTC)
+            present = [p for p in people if rng.random() < 0.72]
+            present += [by_name[n] for n, weeks in visits.items() if week in weeks and n in by_name]
+            for p in present:
+                at = start - timedelta(minutes=rng.randint(0, 25))
+                db.session.add(
+                    ServiceAttendance(
+                        id=uuid.uuid4(),
+                        service_id=service.id,
+                        member_id=p.id,
+                        checked_in_at=at,
+                        method="gate",
+                        synced_at=at,
+                    )
+                )
+                rows += 1
+            service.status = "closed"
+            service.closed_at = start + timedelta(hours=3)
+            break  # one service per demo Sunday is enough
+    for name, weeks in visits.items():
+        if name in by_name:
+            by_name[name].first_visit_date = last_sunday - timedelta(weeks=3 - min(weeks))
+    db.session.commit()
+    return f"Seeded 4 past Sundays ({rows} check-ins)."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
-        return "Demo users already present. " + seed_people_extras()
+        return " ".join(
+            ["Demo users already present.", seed_people_extras(), seed_attendance_history()]
+        )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
     pw = hash_password(DEMO_PASSWORD)
     roles = {r.system_key: r for r in db.session.scalars(select(Role)) if r.system_key}
@@ -333,7 +387,7 @@ def seed_demo() -> str:
             assign_leader(depts[dept_name].id, member.id, kind, actor=None)
     db.session.commit()
     total = len(adults) + len(CHILDREN) + 4 + len(DEMO_USERS)
-    extras = seed_people_extras()
+    extras = f"{seed_people_extras()} {seed_attendance_history()}"
     return (
         f"Seeded {len(depts)} departments, {total} members, {len(DEMO_USERS) + 1} users. {extras}"
     )

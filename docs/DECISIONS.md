@@ -307,7 +307,7 @@ The `is_placeholder` column is no longer needed for this, and stays unused.
 
 Touched members are kept, and the undo result names them. Fields filled in on existing members by a merge are put back to their earlier values. The batch becomes `undone`, and the undo is audited (counts only, no names).
 
-**Why delete rather than soft-delete.** People created by mistake should not stay in the database (data minimisation), and nothing else refers to an untouched member yet. Attendance and finance never point at them, because those arrive in later phases and would make the member "touched" anyway. When attendance arrives (Phase 4), a check-in will also count as touched.
+**Why delete rather than soft-delete.** People created by mistake should not stay in the database (data minimisation), and nothing else refers to an untouched member yet. Attendance and finance never point at them, because those arrive in later phases and would make the member "touched" anyway. Since Phase 4, a check-in also counts as touched (attendance is never deleted).
 
 ## ADR-034 — The browser drives photo reading, one page per request
 **Date:** 2026-12-05 · **Status:** accepted (Phase 3, approved 2026-12-06)

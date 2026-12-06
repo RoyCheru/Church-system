@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
 
+    # Job runner (ADR-006): the external cron sends this in X-Cron-Secret. Unset = tick disabled.
+    cron_secret: str | None = None
+    cron_time_budget_seconds: int = 20
+
     @property
     def effective_database_url(self) -> str:
         return self.test_database_url if self.app_env == "test" else self.database_url
