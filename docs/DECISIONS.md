@@ -316,3 +316,25 @@ Touched members are kept, and the undo result names them. Fields filled in on ex
 
 **Later.** When the Phase 4 job runner exists, reading can move to it without changing the API the review screen uses.
 
+## ADR-035 — Offline session and storage for the gate
+**Date:** 2026-12-06 · **Status:** proposed (Phase 4)
+
+**Decision.** The gate works with no signal; nothing else does.
+- The gate list (ADR-012 fields only), today's services, local check-ins and the outbox of unsent changes live in IndexedDB (`bhma-gate`). Every check-in has a client UUID, so sending it twice is harmless.
+- The last signed-in user who can use the gate (church-scope `attendance.gate`) is remembered on the phone: id, name, permission keys, home page. No password or token is stored there.
+- A refresh that fails because the network is down is **not** a logout: the app opens in offline mode on the remembered user. A refresh the server refuses (401) is a logout.
+- Logging out, or another user signing in, wipes all of it. Logging out first tries to send the outbox and warns, with a count, if anything would be lost.
+- A service worker caches the app's pages and build files (never API responses), so the gate opens after a reload with no connection.
+
+**Why.** Sunday mornings at the gate often have no signal (PRD 5.6). Keeping the offline copy to the gate's minimal fields limits what a lost phone exposes.
+
+## ADR-036 — Phone search offline uses the last 3 digits
+**Date:** 2026-12-06 · **Status:** proposed (Phase 4)
+
+**Decision.** The phone keeps only the last 3 digits of each number (ADR-012). Offline, typing digits matches the end of a number. Online, 4 or more digits are also checked on the server, which returns the same minimal fields. The mockup shows 4 digits ("…0518"); ADR-012 wins, so the gate shows 3.
+
+## ADR-037 — Check-in times and late syncs
+**Date:** 2026-12-06 · **Status:** proposed (Phase 4)
+
+**Decision.** The check-in time comes from the phone, but the server limits it to the service's date (Nairobi) and never later than now. After a register is closed, items timed before `closed_at` are still accepted (they were taken while it was open and synced late); newer ones are refused with "This register is closed." Each sync item is applied on its own (a savepoint per item), so one refusal never loses the rest.
+

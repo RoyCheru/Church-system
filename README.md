@@ -20,7 +20,7 @@ make check          # lint, typecheck, tests, build (same as CI)
 ```bash
 cd apps/api && uv run flask --app wsgi seed-demo
 ```
-Every demo account's password is `Demo-pass-2026`. The demo data refuses to load in production.
+It also adds four past Sundays of attendance so the gate shows visit counts. Every demo account's password is `Demo-pass-2026`. The demo data refuses to load in production.
 
 | Role | Log in with |
 |---|---|
@@ -47,6 +47,13 @@ Measure reading accuracy on the synthetic register pages (or your own in `apps/a
 cd apps/api && uv run flask --app wsgi eval-extraction --provider mock       # or anthropic (costs money)
 ```
 Real register photos never go in git.
+
+### Background jobs (cron)
+There is no always-on worker (ADR-006). Set `CRON_SECRET` in the API's `.env`, then either run due jobs by hand:
+```bash
+cd apps/api && uv run flask --app wsgi cron-tick
+```
+or let `.github/workflows/cron.yml` call `POST /internal/cron/tick` every 15 minutes (and every 10 minutes on Sunday mornings to keep the API warm). It needs the repository variable `API_URL` and the secret `CRON_SECRET`, and skips until both exist.
 
 ### Creating real accounts (production)
 ```bash

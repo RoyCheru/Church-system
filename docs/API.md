@@ -111,20 +111,21 @@ Every route needs `members.import` at church scope. Importing with status `membe
 | POST | `/imports/{id}/cancel` | Discards a batch that isn't committed. |
 | GET | `/files/{key}?expires=&sig=` | Mock storage only: serves a stored file for a valid HMAC signature. No login (the signature is the permission). |
 
-## Services & gate (Phase 4)
+## Services & gate (Phase 4) ✅
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/services?date=` · `/services/today` | `attendance.gate` or `attendance.view_live` |
-| POST | `/services` (ad-hoc) | `attendance.gate` |
+| GET | `/services/today` (creates today's services from settings if missing) · `/services?date=` | `attendance.gate` or `attendance.view_live` |
+| POST | `/services` (ad-hoc; today up to +14 days) | `attendance.gate` |
 | POST | `/services/{id}/close` | `attendance.gate` |
-| GET | `/services/{id}/summary` | `attendance.gate` |
-| GET | `/gate/cache?since=` | `attendance.gate` — ADR-012 fields only |
-| GET | `/gate/search?q=` | `attendance.gate` — ADR-012 fields only |
-| POST | `/gate/visitors` | `visitors.quick_add` |
-| POST | `/services/{id}/attendance/{attendance_id}/void` | open: `attendance.gate`; closed: Secretary/Bishop + reason (ADR-022) |
-| POST | `/sync` | per item: `attendance.gate` / `attendance.mark_early_arrival` / `meetings.take_register` |
-| GET | `/services/{id}/live?department_id=` | `attendance.view_live` (scoped) |
-| POST | `/services/{id}/early-arrivals` | `attendance.mark_early_arrival` (scoped) |
+| GET | `/services/{id}/summary` (counts, men/women/children, early arrivals, new visitors) | `attendance.gate` |
+| GET | `/services/{id}/attendance?since=` (all ushers' check-ins and voids) | `attendance.gate` |
+| POST | `/services/{id}/attendance/{attendance_id}/void` `{reason}` | open: `attendance.gate`; closed: + `members.edit` at church scope and a reason (Q-17, ADR-022) |
+| GET | `/gate/cache?since=` (full list once a day, then changes; `removed` ids) | `attendance.gate` — ADR-012 fields only |
+| GET | `/gate/search?q=` (4+ phone digits or a name) | `attendance.gate` — ADR-012 fields only |
+| POST | `/sync` `{items: [...]}` (≤ 200; kinds `checkin`, `void`, `visitor`, `early_arrival`) → per item `ok` / `duplicate` / `rejected` + reason (ADR-037) | per item: `attendance.gate`; `visitor` also `visitors.quick_add`; `early_arrival` `attendance.mark_early_arrival` (scoped) |
+| GET | `/services/today/live?department_id=` (teams arrived/total; one team's people, phones only with `members.view_contacts`) | `attendance.view_live` (scoped) |
+| POST | `/services/{id}/early-arrivals` `{member_id}` (404 outside scope) | `attendance.mark_early_arrival` (scoped) |
+| POST | `/internal/cron/tick` (header `X-Cron-Secret`; 404 when unset or wrong) | cron only (ADR-006) |
 
 ## Meetings (Phase 5)
 | Method | Path | Permission |

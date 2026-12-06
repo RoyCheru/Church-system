@@ -4,6 +4,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 4 (2026-12-06)
+- **Sunday services:** created from `church_settings.service_times` (default Sunday 09:00) by a periodic job 7 days ahead, and on demand by `GET /services/today`; ad-hoc services; close with a summary (men, women, children, early arrivals, new visitors).
+- **Gate register (offline first, ADR-035):** the gate list, check-ins and an outbox in IndexedDB; search by name or the last 3 phone digits (ADR-036), with the server checking longer numbers when online; tap to check in, tap again to undo (a void once synced, never a delete); visitor quick-add (name, phone, gender, adult/child, invited by); live Men/Women/Children counters; "Offline · N to sync" badge; sync every 15 s and on reconnect; other ushers' taps pulled in.
+- **Sync:** `POST /sync`, idempotent by client UUID, one record per person per service (partial unique index), each item applied on its own, times limited to the service date and now (ADR-037).
+- **Leader view:** "Team today: N of M arrived", who hasn't arrived with call buttons, "Arrived early" for leaders who may mark it.
+- **Offline session:** a network failure no longer logs you out; the remembered gate user opens the gate offline; other pages say "You're offline". Logging out syncs first and warns before deleting unsent records.
+- **Service worker** (`public/sw.js`): pages network-first with a cached fallback to `/gate`, build files cache-first, API never cached.
+- **Job runner** (ADR-006): `jobs` table with dedupe keys, retries and stale-job recovery; `POST /internal/cron/tick`, `flask cron-tick`, `.github/workflows/cron.yml`.
+- **Database:** migration 0005 (`services`, `service_attendance`, `jobs`, view `sunday_presence` for ADR-013).
+- **Seed:** four past Sundays of attendance.
+- **Tests:** 263 pytest (services, sync idempotency and clamping, voids before and after close, live view scope, early arrivals, jobs, permission matrix), 70 Vitest (outbox with fake-indexeddb, search, counters), 52 Playwright (desktop + Pixel 7) including 30 offline check-ins + 2 visitors, two ushers → one record, reload offline, leader early arrival.
+
+### Changed — Phase 4
+- A member with a check-in counts as "touched", so undoing their import keeps them (ADR-033).
+
 ### Added — Phase 3 (2026-12-05)
 - **Sheet import:** CSV (UTF-8, BOM, Windows-1252; delimiter detected) and XLSX. Header row and columns found automatically from English and Swahili names, and the mapping can be changed. Section headings (MEN, WANAWAKE, WATOTO…) set gender and age group for the rows below. Limits: 5 MB, 2,000 rows.
 - **Photo import:** register photos stored privately (original, 1600 px copy, 480 px thumbnail), read one page per request (ADR-034) through `ExtractionProvider` (mock, or Anthropic with a strict JSON schema validated by Pydantic). Failed pages save no rows and can be retried. Limits: 10 pages per import and 50 per day, editable in church settings.
