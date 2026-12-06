@@ -1,4 +1,4 @@
-"""Every default role against every Phase 1 and Phase 2 endpoint (server-side enforcement)."""
+"""Every default role against every endpoint so far (server-side enforcement)."""
 
 from collections.abc import Callable
 
@@ -23,6 +23,9 @@ ROLE_ADMIN_VIEW = {"super_admin", "bishop", "treasurer"}  # roles.manage or a se
 LEADERS = {"department_leader", "assistant_department_leader"}
 VIEWERS = {"super_admin", "bishop", "secretary", *LEADERS}  # members.view (ushers: ADR-012)
 EDITORS = {"bishop", "secretary"}  # members.edit
+GATE = {"bishop", "secretary", "gate_usher"}  # attendance.gate at church scope (ADR-012)
+LIVE = {"bishop", "secretary", *LEADERS}  # attendance.view_live
+EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -85,6 +88,19 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("POST", "/api/v1/imports/{missing}/commit", EDITORS),
     ("POST", "/api/v1/imports/{missing}/undo", EDITORS),
     ("POST", "/api/v1/imports/{missing}/cancel", EDITORS),
+    # Phase 4: services, gate, sync, live view
+    ("GET", "/api/v1/services/today", GATE | LIVE),
+    ("GET", "/api/v1/services?date=2026-12-13", GATE | LIVE),
+    ("POST", "/api/v1/services", GATE),
+    ("POST", "/api/v1/services/{missing}/close", GATE),
+    ("GET", "/api/v1/services/{missing}/summary", GATE),
+    ("GET", "/api/v1/services/{missing}/attendance", GATE),
+    ("POST", "/api/v1/services/{missing}/attendance/{missing}/void", GATE),
+    ("GET", "/api/v1/gate/cache", GATE),
+    ("GET", "/api/v1/gate/search?q=grace", GATE),
+    ("POST", "/api/v1/sync", GATE | EARLY),
+    ("GET", "/api/v1/services/today/live", LIVE),
+    ("POST", "/api/v1/services/{missing}/early-arrivals", EARLY),
 ]
 
 
