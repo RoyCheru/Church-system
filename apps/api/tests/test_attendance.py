@@ -182,13 +182,14 @@ def test_tick_creates_a_week_of_services_once(
 ) -> None:
     h = {"X-Cron-Secret": cron_secret}
     first = client.post("/internal/cron/tick", headers=h).get_json()
-    assert first == {"enqueued": 1, "ran": 1, "not_done": 0}
+    periodic = len(runner.PERIODIC)  # services.ensure, meetings.ensure, meetings.lock
+    assert first == {"enqueued": periodic, "ran": periodic, "not_done": 0}
     second = client.post("/internal/cron/tick", headers=h).get_json()
     assert second == {"enqueued": 0, "ran": 0, "not_done": 0}  # same hour: same job key
     n = db.session.scalar(select(func.count()).select_from(Service))
     assert n == 1  # 7 days from this Sunday: only this Sunday (default service times)
     with time_machine.travel(SUNDAY_MORNING + timedelta(hours=1), tick=False):
-        assert client.post("/internal/cron/tick", headers=h).get_json()["ran"] == 1
+        assert client.post("/internal/cron/tick", headers=h).get_json()["ran"] == periodic
     assert db.session.scalar(select(func.count()).select_from(Service)) == 1
 
 

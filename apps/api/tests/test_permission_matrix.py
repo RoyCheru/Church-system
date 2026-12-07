@@ -26,6 +26,7 @@ EDITORS = {"bishop", "secretary"}  # members.edit
 GATE = {"bishop", "secretary", "gate_usher"}  # attendance.gate at church scope (ADR-012)
 LIVE = {"bishop", "secretary", *LEADERS}  # attendance.view_live
 EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
+MEETINGS = {"bishop", *LEADERS}  # meetings.manage / meetings.take_register
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -98,9 +99,23 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("POST", "/api/v1/services/{missing}/attendance/{missing}/void", GATE),
     ("GET", "/api/v1/gate/cache", GATE),
     ("GET", "/api/v1/gate/search?q=grace", GATE),
-    ("POST", "/api/v1/sync", GATE | EARLY),
+    ("POST", "/api/v1/sync", GATE | EARLY | MEETINGS),
     ("GET", "/api/v1/services/today/live", LIVE),
     ("POST", "/api/v1/services/{missing}/early-arrivals", EARLY),
+    # Phase 5: department meetings
+    ("GET", "/api/v1/departments/{missing}/meeting-schedules", MEETINGS),
+    ("POST", "/api/v1/departments/{missing}/meeting-schedules", MEETINGS),
+    ("PATCH", "/api/v1/meeting-schedules/{missing}", MEETINGS),
+    ("DELETE", "/api/v1/meeting-schedules/{missing}", MEETINGS),
+    ("GET", "/api/v1/meetings", MEETINGS),
+    ("POST", "/api/v1/meetings", MEETINGS),
+    ("GET", "/api/v1/meetings/offline-pack", MEETINGS),
+    ("GET", "/api/v1/meetings/{missing}", MEETINGS),
+    ("PATCH", "/api/v1/meetings/{missing}", MEETINGS),
+    ("DELETE", "/api/v1/meetings/{missing}", MEETINGS),
+    ("GET", "/api/v1/meetings/{missing}/register", MEETINGS),
+    ("PUT", "/api/v1/meetings/{missing}/register", MEETINGS),
+    ("GET", "/api/v1/meetings/{missing}/guest-search?q=grace", MEETINGS),
 ]
 
 
