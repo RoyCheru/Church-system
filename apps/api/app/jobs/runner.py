@@ -27,6 +27,19 @@ MAX_ATTEMPTS = 3
 STALE_AFTER = timedelta(minutes=10)  # a "running" job older than this crashed mid-way
 
 
+def _ensure_meetings(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.meetings import service as mtg  # local: keeps the runner light at import
+
+    start = utcnow().astimezone(NAIROBI).date()
+    return {"created": mtg.ensure_meetings(start, int(payload.get("days", mtg.AHEAD_DAYS)))}
+
+
+def _lock_registers(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.meetings import service as mtg
+
+    return {"locked": mtg.stamp_locks()}
+
+
 def _ensure_services(payload: dict[str, Any]) -> dict[str, Any]:
     start = svc.nairobi_today()
     created = svc.ensure_services(start, int(payload.get("days", 7)))
@@ -35,6 +48,8 @@ def _ensure_services(payload: dict[str, Any]) -> dict[str, Any]:
 
 HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]] = {
     "services.ensure": _ensure_services,
+    "meetings.ensure": _ensure_meetings,
+    "meetings.lock": _lock_registers,
 }
 
 
@@ -51,6 +66,16 @@ PERIODIC: tuple[Periodic, ...] = (
         "services.ensure",
         lambda now: now.astimezone(NAIROBI).strftime("%Y-%m-%dT%H"),  # hourly
         {"days": 7},
+    ),
+    Periodic(
+        "meetings.ensure",
+        lambda now: now.astimezone(NAIROBI).strftime("%Y-%m-%dT%H"),  # hourly
+        {"days": 14},
+    ),
+    Periodic(
+        "meetings.lock",
+        lambda now: now.astimezone(NAIROBI).strftime("%Y-%m-%dT%H"),  # hourly
+        {},
     ),
 )
 

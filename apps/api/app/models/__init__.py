@@ -12,6 +12,7 @@ from app.models.identity import (
     UserRoleDepartment,
 )
 from app.models.imports import ImportBatch, ImportPage, ImportRow
+from app.models.meetings import Meeting, MeetingAttendance, MeetingSchedule
 from app.models.people import (
     DeletionRequest,
     Department,
@@ -40,6 +41,9 @@ __all__ = [
     "ImportPage",
     "ImportRow",
     "Job",
+    "Meeting",
+    "MeetingAttendance",
+    "MeetingSchedule",
     "Member",
     "Notification",
     "PastoralNote",

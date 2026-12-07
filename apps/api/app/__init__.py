@@ -91,6 +91,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.imports.files import bp as files_bp
     from app.imports.routes import bp as imports_bp
     from app.jobs.routes import bp as cron_bp
+    from app.meetings.routes import bp as meetings_bp
     from app.members.deletion import bp as deletion_bp
     from app.members.routes import bp as members_bp
     from app.notifications.routes import bp as notifications_bp
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         imports_bp,
         files_bp,
         attendance_bp,
+        meetings_bp,
         cron_bp,
     ):
         app.register_blueprint(bp)

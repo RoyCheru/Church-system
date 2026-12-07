@@ -26,7 +26,7 @@ from app.common.phone import normalise_phone
 from app.common.time import NAIROBI, utcnow
 from app.extensions import db
 from app.members.scope import in_scope
-from app.models import Member, Service, ServiceAttendance, User, normalise_name
+from app.models import Meeting, Member, Service, ServiceAttendance, User, normalise_name
 
 MAX_ITEMS = 200
 
@@ -65,7 +65,20 @@ class EarlyArrival(BaseModel):
     member_id: uuid.UUID
 
 
-Item = Annotated[CheckIn | Void | Visitor | EarlyArrival, Field(discriminator="kind")]
+class MeetingMark(BaseModel):
+    """A department register mark (Phase 5, ADR-039): upserted, the later ``marked_at`` wins."""
+
+    kind: Literal["meeting_mark"]
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    member_id: uuid.UUID
+    status: Literal["present", "late", "absent"]
+    absence_reason: Literal["sick", "travel", "work", "family", "no_reason", "other"] | None = None
+    note: str | None = Field(default=None, max_length=300)
+    marked_at: datetime
+
+
+Item = Annotated[CheckIn | Void | Visitor | EarlyArrival | MeetingMark, Field(discriminator="kind")]
 
 
 class SyncBody(BaseModel):
@@ -274,11 +287,36 @@ def apply_early_arrival(item: EarlyArrival, user: User) -> dict[str, Any]:
     return {"status": status, "attendance_id": str(att_id)}
 
 
+def apply_meeting_mark(item: MeetingMark, user: User) -> dict[str, Any]:
+    from app.meetings import service as mtg  # local: meetings imports attendance helpers
+
+    meeting = db.session.get(Meeting, item.meeting_id)
+    if meeting is None or meeting.deleted_at is not None:
+        raise Rejected("This meeting was removed.")
+    if not mtg.can_take(user, meeting.department_id):
+        raise Rejected("This meeting isn't one of yours.")
+    try:
+        status, row = mtg.apply_mark(
+            meeting,
+            mark_id=item.id,
+            member_id=item.member_id,
+            status=item.status,
+            absence_reason=item.absence_reason,
+            note=item.note,
+            marked_at=item.marked_at,
+            user=user,
+        )
+    except mtg.MarkRejected as exc:
+        raise Rejected(exc.reason) from exc
+    return {"status": status, "mark": mtg.serialise_mark(row)}
+
+
 HANDLERS: dict[str, Callable[[Any, User], dict[str, Any]]] = {
     "checkin": apply_checkin,
     "void": apply_void,
     "visitor": apply_visitor,
     "early_arrival": apply_early_arrival,
+    "meeting_mark": apply_meeting_mark,
 }
 
 

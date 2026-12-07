@@ -210,7 +210,13 @@ def gate_search() -> dict[str, Any]:
 
 
 @bp.post("/sync")
-@require("attendance.gate", "visitors.quick_add", "attendance.mark_early_arrival")
+@require(
+    "attendance.gate",
+    "visitors.quick_add",
+    "attendance.mark_early_arrival",
+    "meetings.take_register",
+    "meetings.manage",
+)
 def sync_items() -> dict[str, Any]:
     body = parse_body(sync.SyncBody)
     return {"results": sync.apply(list(body.items), current_user())}

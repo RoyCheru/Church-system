@@ -6,7 +6,7 @@ All demo users share the password in DEMO_PASSWORD. Emails use the reserved .tes
 import random
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import select
 
@@ -320,11 +320,86 @@ def seed_attendance_history() -> str:
     return f"Seeded 4 past Sundays ({rows} check-ins)."
 
 
+def seed_meetings() -> str:
+    """Phase 5 demo data: weekly schedules for the two demo leaders and two past registers."""
+    from app.meetings import service as mtg
+    from app.models import DepartmentLeader, Meeting, MeetingAttendance, MeetingSchedule
+
+    if db.session.scalar(select(MeetingSchedule.id).limit(1)) is not None:
+        return "Meeting schedules already present."
+    led = {
+        email: db.session.scalar(
+            select(DepartmentLeader.department_id)
+            .join(User, User.member_id == DepartmentLeader.member_id)
+            .where(User.email == email)
+        )
+        for email in ("leader@demo.bhma.test", "assistant@demo.bhma.test")
+    }
+    plans = [
+        ("leader@demo.bhma.test", "Worship practice", "practice", 5, time(16, 0), "Main sanctuary"),
+        ("assistant@demo.bhma.test", "Prayer meeting", "prayer", 2, time(18, 0), "Prayer room"),
+    ]
+    rng = random.Random(5)  # noqa: S311 - deterministic demo data
+    today = datetime.now(NAIROBI).date()
+    marks = 0
+    for email, title, kind, weekday, at, venue in plans:
+        dept_id = led.get(email)
+        if dept_id is None:
+            continue
+        schedule = MeetingSchedule(
+            department_id=dept_id, title=title, type=kind, weekday=weekday, time=at, venue=venue
+        )
+        db.session.add(schedule)
+        db.session.flush()
+        # Two past meetings with registers taken (now locked), then the schedule runs ahead.
+        last = today - timedelta(days=(today.weekday() - weekday) % 7 or 7)
+        for weeks_ago in (1, 0):
+            starts = mtg.local_start(last - timedelta(weeks=weeks_ago), at)
+            meeting = Meeting(
+                department_id=dept_id,
+                schedule_id=schedule.id,
+                title=title,
+                type=kind,
+                starts_at=starts,
+                venue=venue,
+                status="open",
+            )
+            db.session.add(meeting)
+            db.session.flush()
+            for person in mtg.roster(meeting, []):
+                roll = rng.random()
+                status = "present" if roll < 0.7 else "late" if roll < 0.8 else "absent"
+                reason = (
+                    rng.choice(["sick", "travel", "work", "family"]) if status == "absent" else None
+                )
+                db.session.add(
+                    MeetingAttendance(
+                        id=uuid.uuid4(),
+                        meeting_id=meeting.id,
+                        member_id=uuid.UUID(person["id"]),
+                        status=status,
+                        absence_reason=reason,
+                        marked_at=starts + timedelta(minutes=rng.randint(0, 20)),
+                    )
+                )
+                marks += 1
+    db.session.flush()
+    mtg.ensure_meetings(today)
+    mtg.stamp_locks()
+    db.session.commit()
+    return f"Seeded meeting schedules and past registers ({marks} marks)."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
         return " ".join(
-            ["Demo users already present.", seed_people_extras(), seed_attendance_history()]
+            [
+                "Demo users already present.",
+                seed_people_extras(),
+                seed_attendance_history(),
+                seed_meetings(),
+            ]
         )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
     pw = hash_password(DEMO_PASSWORD)
@@ -387,7 +462,7 @@ def seed_demo() -> str:
             assign_leader(depts[dept_name].id, member.id, kind, actor=None)
     db.session.commit()
     total = len(adults) + len(CHILDREN) + 4 + len(DEMO_USERS)
-    extras = f"{seed_people_extras()} {seed_attendance_history()}"
+    extras = f"{seed_people_extras()} {seed_attendance_history()} {seed_meetings()}"
     return (
         f"Seeded {len(depts)} departments, {total} members, {len(DEMO_USERS) + 1} users. {extras}"
     )

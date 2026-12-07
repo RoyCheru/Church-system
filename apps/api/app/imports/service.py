@@ -38,6 +38,7 @@ from app.models import (
     ImportBatch,
     ImportPage,
     ImportRow,
+    MeetingAttendance,
     Member,
     PastoralNote,
     ServiceAttendance,
@@ -478,6 +479,7 @@ def _touched(m: Member, batch: ImportBatch) -> bool:
         select(DeletionRequest.id).where(DeletionRequest.member_id == m.id),
         # Attendance is never deleted, so anyone already checked in must stay (Phase 4).
         select(ServiceAttendance.id).where(ServiceAttendance.member_id == m.id),
+        select(MeetingAttendance.id).where(MeetingAttendance.member_id == m.id),
         select(Member.id).where(
             or_(Member.guardian_member_id == m.id, Member.invited_by_member_id == m.id)
         ),
