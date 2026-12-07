@@ -1,6 +1,6 @@
 # Phase 4: Sunday services and the gate register (offline)
 
-Status: in progress · Started 2026-12-06
+Status: approved 2026-12-07 · Started 2026-12-06 · Built 2026-12-06
 
 ## Goal
 On Sunday the usher opens the app at the gate and checks people in with one tap each, with or without a signal. New visitors are added in three fields. Everything recorded offline syncs on reconnect with no duplicates, even when two ushers check in the same person. Leaders see who from their team has arrived and can mark early arrivals. Sunday services create themselves from the service times in settings.
@@ -144,5 +144,5 @@ All exit criteria are met:
 - **Logout** now sends unsynced gate records first and asks before deleting any that can't be sent.
 
 ### Notes for review
-- **Q-17** is still open: voiding after close uses `attendance.gate` + church-scope `members.edit` (Secretary, Bishop) until you say otherwise.
+- **Q-17** resolved with the approval: voiding after close uses `attendance.gate` + church-scope `members.edit` (Secretary, Bishop) and needs a reason; no new permission key.
 - **Demo data:** during hand-testing on 2026-12-06 the Bishop account renamed "Praise & Worship" → "Worshippers" and "Choir" → "Worship Team". Four older members/departments Playwright tests expect the seed names and fail until those are renamed back (or the dev database is reseeded).

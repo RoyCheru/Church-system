@@ -9,7 +9,6 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | Q-02 | Which domain will be bought, and who manages DNS? | Netlify proxy mode for demos until then (ADR-005). | Phase 11 (ideally earlier for staging) |
 | Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
-| Q-17 | Voiding after the register is closed is limited to "Secretary/Bishop". To keep roles as data, the plan authorises it as `attendance.gate` + `members.edit` at church scope, which is held by exactly those roles by default. OK, or should it be a dedicated permission? | Use the permission combination; no new key. | Phase 4 |
 
 ## Resolved
 
@@ -41,3 +40,4 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-24 | Q-18 Who grants finance | Bishop only, via `finance.grant`; same for `pastoral_notes.grant`; self-grant blocked. | ADR-030 |
 | R-25 | Q-19 New Bishop | In-app handover confirmed by a Super Admin; emergency CLI with a letter reference; always at least one active Bishop. | ADR-031 |
 | R-26 | Q-20 Anonymise in place | Approved: the member row itself becomes "Removed member". | ADR-032 |
+| R-27 | Q-17 Voiding after close | Accepted with Phase 4: `attendance.gate` + `members.edit` at church scope (Secretary, Bishop by default), reason required; no new key. | ADR-022 |
