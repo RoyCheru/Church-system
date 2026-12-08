@@ -85,7 +85,9 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.auth.routes import bp as auth_bp
     from app.bishop.routes import bp as bishop_bp
     from app.church.routes import bp as settings_bp
+    from app.dashboard.routes import bp as dashboard_bp
     from app.departments.routes import bp as departments_bp
+    from app.events.routes import bp as events_bp
     from app.health import bp as health_bp
     from app.households.routes import bp as households_bp
     from app.imports.files import bp as files_bp
@@ -95,6 +97,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.members.deletion import bp as deletion_bp
     from app.members.routes import bp as members_bp
     from app.notifications.routes import bp as notifications_bp
+    from app.reports.routes import bp as reports_bp
     from app.roles.routes import bp as roles_bp
     from app.users.routes import bp as users_bp
 
@@ -115,6 +118,9 @@ def create_app(settings: Settings | None = None) -> Flask:
         files_bp,
         attendance_bp,
         meetings_bp,
+        dashboard_bp,
+        events_bp,
+        reports_bp,
         cron_bp,
     ):
         app.register_blueprint(bp)

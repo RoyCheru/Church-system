@@ -99,6 +99,7 @@ _LEADER = frozenset(
         "followups.manage",
         "reports.department",
         "reports.export",
+        "events.manage",  # their departments' events only (R-33, ADR-043)
     }
 )
 

@@ -1,6 +1,7 @@
 """Model registry: import every model module so Alembic autogenerate sees it."""
 
 from app.models.attendance import Job, Service, ServiceAttendance
+from app.models.events import Event
 from app.models.identity import (
     AuthSession,
     BishopHandover,
@@ -35,6 +36,7 @@ __all__ = [
     "Department",
     "DepartmentLeader",
     "DepartmentMember",
+    "Event",
     "Household",
     "HouseholdMember",
     "ImportBatch",

@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.auth.passwords import hash_password
 from app.authz.leadership import assign_leader
@@ -390,6 +390,60 @@ def seed_meetings() -> str:
     return f"Seeded meeting schedules and past registers ({marks} marks)."
 
 
+def seed_member_history() -> str:
+    """Phase 6: demo members were members before the app; date them from 1 January (ADR-041).
+
+    Otherwise the attendance rate would count them only from the day the seed ran, after the
+    seeded Sundays. Runs any number of times; touches seeded members only.
+    """
+    start = datetime(2026, 1, 1, tzinfo=NAIROBI).astimezone(UTC)
+    rows = db.session.execute(
+        update(Member)
+        .where(Member.source == "seed", Member.status == "member", Member.created_at > start)
+        .values(created_at=start)
+        .returning(Member.id)
+    ).all()
+    db.session.commit()
+    return f"Dated {len(rows)} demo members from 1 January." if rows else ""
+
+
+def seed_events() -> str:
+    """Phase 6 demo data: upcoming events for the whole church and two departments."""
+    from app.attendance.services import nairobi_today
+    from app.models import Event
+
+    if db.session.scalar(select(Event.id).limit(1)) is not None:
+        return "Events already present."
+    today = nairobi_today()
+    by_name = {d.name: d for d in db.session.scalars(select(Department))}
+
+    def at(days: int, hh: int, mm: int = 0) -> datetime:
+        day = today + timedelta(days=days)
+        return datetime.combine(day, time(hh, mm), NAIROBI).astimezone(UTC)
+
+    youth = by_name.get("Youth")
+    elders = by_name.get("Elders")
+    events = [
+        ("Youth Fellowship", youth, at(3, 17), None, "Church hall"),
+        ("Elders' Meeting", elders, at(8, 18), None, "Vestry"),
+        ("Christmas Carol Service", None, at(19, 16), None, "Main sanctuary"),
+        ("Crossover Night", None, at(30, 21), at(31, 0, 30), "Main sanctuary"),
+    ]
+    for title, dept, starts, ends, venue in events:
+        db.session.add(
+            Event(
+                title=title,
+                department_id=dept.id if dept else None,
+                starts_at=starts,
+                ends_at=ends,
+                venue=venue,
+                reminder_status="none",
+            )
+        )
+    db.session.commit()
+    return f"Seeded {len(events)} events."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
@@ -399,6 +453,8 @@ def seed_demo() -> str:
                 seed_people_extras(),
                 seed_attendance_history(),
                 seed_meetings(),
+                seed_member_history(),
+                seed_events(),
             ]
         )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
@@ -462,7 +518,15 @@ def seed_demo() -> str:
             assign_leader(depts[dept_name].id, member.id, kind, actor=None)
     db.session.commit()
     total = len(adults) + len(CHILDREN) + 4 + len(DEMO_USERS)
-    extras = f"{seed_people_extras()} {seed_attendance_history()} {seed_meetings()}"
+    extras = " ".join(
+        [
+            seed_people_extras(),
+            seed_attendance_history(),
+            seed_meetings(),
+            seed_member_history(),
+            seed_events(),
+        ]
+    )
     return (
         f"Seeded {len(depts)} departments, {total} members, {len(DEMO_USERS) + 1} users. {extras}"
     )
