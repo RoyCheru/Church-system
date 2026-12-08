@@ -388,3 +388,14 @@ Report PDFs use **ReportLab**, which is pure Python, so Render needs no system l
 
 Everyone with a dashboard sees whole-church events and their departments' events. "Send reminder" records a scheduled reminder (R-32); messaging (Phase 8) sends it and will decide whether sending also needs `messages.send`.
 
+## ADR-044 — Follow-ups are episodes keyed by an anchor date
+**Date:** 2026-12-08 · **Status:** proposed (Phase 7)
+
+**Decision.** A follow-up belongs to one absence: its anchor is the date the person was last seen (last visit, last Sunday present, last Present/Late at that department's meetings; the join date if never; nothing for a membership suggestion, which happens once). `dedupe_key = kind:member:department:anchor` is unique across open and closed follow-ups, so a re-run tick adds nothing (AC3), and a follow-up that was logged or dismissed is not reopened until the person comes back and is absent again. Rules only count completed Sundays (before today, with services). A new live check-in closes the person's open Sunday follow-ups, and a Present/Late mark closes their meetings follow-up for that department, in the same transaction (`auto_returned`). Logging closes a follow-up unless "Keep open" (R-37); confirming membership closes it as `confirmed`. Logs are append-only.
+
+**Consequences.** Rules are recomputed from attendance each run (hourly job, cheap at church size) rather than kept as counters, so corrections to attendance are picked up on the next run. Closed follow-ups stay as the history of pastoral care.
+
+## ADR-045 — Automatic inactive status and reactivation
+**Date:** 2026-12-08 · **Status:** proposed (Phase 7)
+
+**Decision.** A `member` with no Sunday check-in and no Present/Late meeting mark (R-38) for `inactive_after_weeks` weeks, who joined at least that long ago, is set to `inactive` by the follow-up run, audited as `member.marked_inactive` with no actor. Their next live Sunday check-in or Present/Late meeting mark sets them back to `member` (or `visitor` if they were never confirmed as a member), audited as `member.reactivated`. This applies to people marked inactive by hand too. Visitors are never marked inactive; their absence is handled by `visitor_not_returned`. The rule can be switched off in settings.

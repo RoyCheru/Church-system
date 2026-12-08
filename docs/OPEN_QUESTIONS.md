@@ -48,3 +48,7 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-32 | Event reminders before Phase 8 | Decided 2026-12-08: recorded as scheduled with audience and time; Phase 8 sends them. | Phase 6 plan |
 | R-33 | Who adds events | Decided 2026-12-08: Secretary and Bishop church-wide; department leaders and assistants for their own departments (`events.manage`, scoped). | ADR-043 |
 | R-34 | Q-23 Attendance rate counts members only | Accepted with Phase 6: members present ÷ members, averaged over the month's Sundays; visitors count in headcounts, not the rate. | ADR-041 |
+| R-35 | Digest and welcome SMS before Phase 8 | Decided 2026-12-08: Monday digest in-app now; SMS digest and welcome SMS with messaging in Phase 8. | Phase 7 plan |
+| R-36 | Meetings missed: which absences count | Decided 2026-12-08: every Absent mark, whatever the reason; the leader can dismiss. | Phase 7 plan |
+| R-37 | What logging a follow-up does | Decided 2026-12-08: closes it ("Followed up") unless "Keep open"; it also closes when the person returns. | ADR-044 |
+| R-38 | Meetings and the inactive rule | Decided 2026-12-08: Present/Late at a department meeting counts as attendance, like a Sunday. | ADR-045 |
