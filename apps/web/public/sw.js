@@ -1,13 +1,15 @@
 /*
- * Service worker: lets the gate register open without a signal (ADR-035).
+ * Service worker: lets the gate and department registers open without a signal (ADR-035/040).
  *
- * - Pages: network first, then the cached copy, then the cached gate page.
+ * - Pages: network first, then the cached copy, then a cached register page.
  * - Build files (/_next/static, hashed names): cache first.
  * - Never touches the API (another origin): people and check-ins live in IndexedDB.
  * The pages themselves hold no personal data; it all arrives from the API after sign-in.
  */
-const VERSION = "bhma-shell-v1";
-const SHELL = ["/gate", "/login", "/"];
+const VERSION = "bhma-shell-v3";
+// One static page shows any register (/meetings/register?id=…): its cached copy serves them all.
+const REGISTER = "/meetings/register";
+const SHELL = ["/gate", "/meetings", REGISTER, "/login", "/"];
 
 async function precache() {
   const cache = await caches.open(VERSION);
@@ -73,7 +75,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, "/gate"));
+    // The pages are the same whatever the query (?id=, ?department_id=): match on the path.
+    const fallback = url.pathname.startsWith("/meetings") ? url.pathname : "/gate";
+    event.respondWith(networkFirst(request, fallback));
     return;
   }
   // Client navigation data, icons, manifest.

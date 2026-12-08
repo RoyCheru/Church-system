@@ -1,7 +1,9 @@
 /**
- * The gate's offline store (ADR-035), in IndexedDB via Dexie.
+ * The phone's offline store (ADR-035, ADR-040), in IndexedDB via Dexie.
  *
  * - people: the gate list, ADR-012 fields only (no full phone numbers).
+ * - meetings: the leader's meetings pack (yesterday to +7 days) with rosters (Phase 5).
+ * - marks: department register marks this phone knows, its own unsent ones included.
  * - checkins: who this phone believes is in, per service, merged from its own taps and the
  *   server's feed.
  * - outbox: actions waiting to reach the server, oldest first.
@@ -56,7 +58,57 @@ export type VisitorItem = {
   age_group: "adult" | "child";
   invited_by_member_id: string | null;
 };
-export type SyncItem = CheckinItem | VoidItem | VisitorItem;
+export type MarkStatus = "present" | "late" | "absent";
+export type AbsenceReason = "sick" | "travel" | "work" | "family" | "no_reason" | "other";
+export type MeetingMarkItem = {
+  kind: "meeting_mark";
+  id: string;
+  meeting_id: string;
+  member_id: string;
+  status: MarkStatus;
+  absence_reason: AbsenceReason | null;
+  note: string | null;
+  marked_at: string;
+};
+export type SyncItem = CheckinItem | VoidItem | VisitorItem | MeetingMarkItem;
+
+export type RosterPerson = {
+  id: string;
+  full_name: string;
+  category: Category;
+  role: string | null;
+  is_guest: boolean;
+};
+
+export type MeetingType = "practice" | "fellowship" | "meeting" | "prayer" | "other";
+
+export type LocalMeeting = {
+  id: string;
+  department_id: string;
+  schedule_id: string | null;
+  title: string;
+  type: MeetingType;
+  starts_at: string;
+  venue: string | null;
+  locked: boolean;
+  locks_at: string;
+  department: { id: string; name: string; path: string[]; leaders: string[] };
+  people: RosterPerson[];
+  can_manage?: boolean;
+};
+
+export type LocalMark = {
+  key: string; // `${meeting_id}:${member_id}`
+  meeting_id: string;
+  member_id: string;
+  status: MarkStatus;
+  absence_reason: AbsenceReason | null;
+  note: string | null;
+  is_guest: boolean;
+  marked_at: string;
+  /** Not yet confirmed by the server (queued, or an absence still waiting for its reason). */
+  pending: boolean;
+};
 
 export type OutboxEntry = {
   seq?: number;
@@ -71,6 +123,8 @@ export class GateDb extends Dexie {
   checkins!: Table<LocalCheckin, string>;
   outbox!: Table<OutboxEntry, number>;
   meta!: Table<MetaRow, string>;
+  meetings!: Table<LocalMeeting, string>;
+  marks!: Table<LocalMark, string>;
 
   constructor(name = "bhma-gate") {
     super(name);
@@ -79,6 +133,10 @@ export class GateDb extends Dexie {
       checkins: "key, service_id, attendance_id",
       outbox: "++seq, item.id",
       meta: "key",
+    });
+    this.version(2).stores({
+      meetings: "id, starts_at, department_id",
+      marks: "key, meeting_id",
     });
   }
 }
@@ -107,8 +165,9 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
 /** Logout, or another user on this phone: nothing of the previous session may remain. */
 export async function clearGateData(): Promise<void> {
   const db = gateDb();
-  await db.transaction("rw", [db.people, db.checkins, db.outbox, db.meta], async () => {
-    await Promise.all([db.people.clear(), db.checkins.clear(), db.outbox.clear(), db.meta.clear()]);
+  const tables = [db.people, db.checkins, db.outbox, db.meta, db.meetings, db.marks];
+  await db.transaction("rw", tables, async () => {
+    await Promise.all(tables.map((t) => t.clear()));
   });
 }
 
@@ -119,6 +178,10 @@ export function nameKey(name: string): string {
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function markKey(meetingId: string, memberId: string): string {
+  return `${meetingId}:${memberId}`;
 }
 
 export function checkinKey(serviceId: string, memberId: string): string {

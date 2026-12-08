@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 import { ApiError } from "@/lib/api/client";
 import type { Problem } from "@/lib/gate/outbox";
+import { refreshMeetingsPack } from "@/lib/gate/meetings";
 import { pullAttendance, refreshPeople, syncOutbox } from "@/lib/gate/remote";
 
 /** Re-renders whenever the IndexedDB data read by ``query`` changes. */
@@ -89,6 +90,72 @@ export function useGateSync(serviceId: string | null, enabled: boolean): GateSyn
       setSyncing(false);
     }
   }, [enabled, serviceId]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    // Syncing with the server (an external system) is what this effect is for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void syncNow();
+    const timer = window.setInterval(() => void syncNow(), SYNC_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, [enabled, syncNow]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reconnected: sync now
+    if (online) void syncNow();
+  }, [online, syncNow]);
+
+  return {
+    reachable: online && reachable,
+    syncing,
+    lastSyncedAt,
+    problems,
+    dismissProblems: () => setProblems([]),
+    syncNow,
+  };
+}
+
+const PACK_EVERY_MS = 60_000;
+
+export type MeetingsSync = GateSync;
+
+/**
+ * Department registers (ADR-040): send queued marks every 15 s and on reconnect, and refresh
+ * the meetings pack every minute. Failures only mark the screen offline; marks stay queued.
+ */
+export function useMeetingsSync(enabled: boolean): MeetingsSync {
+  const online = useOnline();
+  const [reachable, setReachable] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [problems, setProblems] = useState<Problem[]>([]);
+  const running = useRef(false);
+  const packAt = useRef(0);
+
+  const syncNow = useCallback(async () => {
+    if (!enabled || running.current) return;
+    if (!navigator.onLine) {
+      setReachable(false);
+      return;
+    }
+    running.current = true;
+    setSyncing(true);
+    try {
+      const found = await syncOutbox();
+      if (found.length) setProblems((p) => [...p, ...found]);
+      if (Date.now() - packAt.current > PACK_EVERY_MS) {
+        await refreshMeetingsPack();
+        packAt.current = Date.now();
+      }
+      setReachable(true);
+      setLastSyncedAt(new Date());
+    } catch (e) {
+      setReachable(!(e instanceof ApiError && e.status === 0));
+    } finally {
+      running.current = false;
+      setSyncing(false);
+    }
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;

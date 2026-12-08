@@ -9,7 +9,7 @@ import { pendingCount } from "@/lib/gate/outbox";
 import { syncOutbox } from "@/lib/gate/remote";
 
 /**
- * Logging out wipes this phone's gate data (ADR-035), so first send anything still queued.
+ * Logging out wipes this phone's offline data (ADR-035, ADR-040), so first send anything still queued.
  * If that's impossible (offline), say how many check-ins would be lost and ask.
  */
 export function LogoutButton() {
@@ -44,8 +44,8 @@ export function LogoutButton() {
         className="border-error/40 bg-error-soft flex flex-col gap-3 rounded-xl border-2 p-4"
       >
         <p className="text-error text-base font-bold">
-          {unsent === 1 ? "1 gate record hasn't" : `${unsent} gate records haven't`} reached the
-          server yet. Logging out now deletes {unsent === 1 ? "it" : "them"} from this phone.
+          {unsent === 1 ? "1 register record hasn't" : `${unsent} register records haven't`} reached
+          the server yet. Logging out now deletes {unsent === 1 ? "it" : "them"} from this phone.
           Connect to the internet first if you can.
         </p>
         <div className="flex flex-wrap gap-2">

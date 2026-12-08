@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, KeyRound, Lock } from "lucide-react";
+import { CalendarCheck, ChevronRight, KeyRound, Lock } from "lucide-react";
 import Link from "next/link";
 
 import { InitialsAvatar } from "@/components/church/list-row";
@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/church/section-card";
 import { StatusBadge } from "@/components/church/status-badge";
 import { LogoutButton } from "@/components/church/logout-button";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { canTakeRegisters } from "@/lib/gate/session";
 import { formatPhone } from "@/lib/phone";
 import { visibleNav } from "@/lib/nav";
 import { initials } from "@/lib/text";
@@ -17,6 +18,7 @@ export default function MorePage() {
   const { me } = useAuth();
   if (!me) return null;
   const items = visibleNav(me);
+  const registers = canTakeRegisters(me);
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="More" />
@@ -36,6 +38,18 @@ export default function MorePage() {
                 </Link>
               </li>
             ))}
+            {registers && (
+              <li className="border-border border-t first:border-t-0">
+                <Link
+                  href="/meetings"
+                  className="hover:text-primary flex min-h-14 items-center gap-4 py-2 text-lg font-bold"
+                >
+                  <CalendarCheck className="text-primary size-6" aria-hidden="true" />
+                  <span className="flex-1">Department meetings</span>
+                  <ChevronRight className="text-muted-foreground size-5" aria-hidden="true" />
+                </Link>
+              </li>
+            )}
           </ul>
         </SectionCard>
       )}

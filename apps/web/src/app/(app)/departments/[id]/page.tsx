@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/church/page-header";
 import { SectionCard } from "@/components/church/section-card";
 import { SectionCardSkeleton } from "@/components/church/skeletons";
 import { leadersLine, membersLine } from "@/components/departments/leaders-line";
+import { MeetingSchedulesCard } from "@/components/meetings/schedules-card";
 import { CategoryBadge, MemberAvatar } from "@/components/members/member-bits";
 import { MemberPicker } from "@/components/members/member-picker";
 import { Button } from "@/components/ui/button";
@@ -364,6 +365,7 @@ export default function DepartmentPage() {
                 </ul>
               </SectionCard>
             )}
+            <MeetingSchedulesCard departmentId={d.id} />
             <Leaders dept={d} />
             <Members dept={d} />
             {d.can_manage && <EditDepartment key={d.name} dept={d} />}
