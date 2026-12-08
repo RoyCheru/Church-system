@@ -2,14 +2,26 @@ import "fake-indexeddb/auto";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { GateDb, setGateDb, type GatePerson, type SyncItem } from "@/lib/gate/db";
+import {
+  GateDb,
+  markKey,
+  setGateDb,
+  type GatePerson,
+  type MeetingMarkItem,
+  type SyncItem,
+} from "@/lib/gate/db";
 import {
   addVisitor,
   checkIn,
+  draftCount,
   flush,
+  markAllPresent,
+  mergeServerMarks,
   mergeServerRecords,
   pendingCount,
+  setMark,
   undoCheckIn,
+  type ServerMark,
   type SyncResult,
 } from "@/lib/gate/outbox";
 
@@ -34,9 +46,33 @@ function fakeServer() {
   const records = new Map<string, string>(); // `${service}:${member}` -> attendance id
   const seen = new Set<string>();
   const calls: SyncItem[][] = [];
+  const marks = new Map<string, ServerMark>(); // `${meeting}:${member}` -> mark (later wins)
   const send = async (items: SyncItem[]): Promise<SyncResult[]> => {
     calls.push(items);
     return items.map((item) => {
+      if (item.kind === "meeting_mark") {
+        const key = `${item.meeting_id}:${item.member_id}`;
+        const current = marks.get(key);
+        const newer = !current || current.marked_at < item.marked_at;
+        if (newer) {
+          marks.set(key, {
+            id: current?.id ?? item.id,
+            meeting_id: item.meeting_id,
+            member_id: item.member_id,
+            status: item.status,
+            absence_reason: item.absence_reason,
+            note: item.note,
+            is_guest: false,
+            marked_at: item.marked_at,
+          });
+        }
+        return {
+          id: item.id,
+          kind: item.kind,
+          status: newer ? "ok" : "duplicate",
+          mark: marks.get(key),
+        };
+      }
       if (item.kind === "void") {
         for (const [k, v] of records) if (v === item.attendance_id) records.delete(k);
         return { id: item.id, kind: item.kind, status: "ok" };
@@ -55,7 +91,7 @@ function fakeServer() {
       };
     });
   };
-  return { records, calls, send };
+  return { records, marks, calls, send };
 }
 
 beforeEach(async () => {
@@ -240,5 +276,128 @@ describe("gate outbox", () => {
       },
     ]);
     expect(await db.checkins.get(`${S}:m7`)).toBeUndefined();
+  });
+});
+
+describe("department register marks (ADR-039)", () => {
+  const M = "meeting-1";
+  const queuedMarks = async () =>
+    (await db.outbox.toArray())
+      .map((e) => e.item)
+      .filter((i): i is MeetingMarkItem => i.kind === "meeting_mark");
+
+  it("marks offline, then one sync; only the latest mark per person is sent", async () => {
+    await setMark(M, "m1", { status: "present" });
+    await setMark(M, "m1", { status: "late" }); // changed their mind before syncing
+    await setMark(M, "m2", { status: "absent", absence_reason: "travel" });
+    expect((await queuedMarks()).map((i) => [i.member_id, i.status])).toEqual([
+      ["m1", "late"],
+      ["m2", "absent"],
+    ]);
+    const server = fakeServer();
+    expect(await flush(server.send)).toEqual([]);
+    expect(server.marks.get(`${M}:m1`)?.status).toBe("late");
+    expect((await db.marks.get(markKey(M, "m1")))?.pending).toBe(false);
+    expect(await pendingCount()).toBe(0);
+  });
+
+  it("an absence without a reason waits on the phone", async () => {
+    await setMark(M, "m1", { status: "absent" });
+    expect(await queuedMarks()).toEqual([]);
+    expect(await draftCount(M)).toBe(1);
+    await setMark(M, "m1", { status: "absent", absence_reason: "other" }); // Other needs a note
+    expect(await queuedMarks()).toEqual([]);
+    await setMark(M, "m1", { status: "absent", absence_reason: "other", note: "Exams" });
+    expect((await queuedMarks()).map((i) => i.note)).toEqual(["Exams"]);
+    expect(await draftCount(M)).toBe(0);
+  });
+
+  it("mark all present skips people already marked", async () => {
+    await setMark(M, "m1", { status: "absent", absence_reason: "sick" });
+    expect(await markAllPresent(M, ["m1", "m2", "m3"])).toBe(2);
+    expect((await db.marks.get(markKey(M, "m1")))?.status).toBe("absent");
+    expect((await queuedMarks()).length).toBe(3);
+  });
+
+  it("another phone's later mark wins; this phone takes the server's answer", async () => {
+    const server = fakeServer();
+    server.marks.set(`${M}:m1`, {
+      id: "theirs",
+      meeting_id: M,
+      member_id: "m1",
+      status: "present",
+      absence_reason: null,
+      note: null,
+      is_guest: false,
+      marked_at: "2999-01-01T00:00:00Z",
+    });
+    await setMark(M, "m1", { status: "absent", absence_reason: "sick" });
+    await flush(server.send);
+    const local = await db.marks.get(markKey(M, "m1"));
+    expect([local?.status, local?.pending]).toEqual(["present", false]);
+  });
+
+  it("a mark changed while the batch was in flight is not undone or voided", async () => {
+    await setMark(M, "m1", { status: "present" });
+    const server = fakeServer();
+    let changed = false;
+    await flush(async (items) => {
+      const answer = await server.send(items);
+      if (!changed) {
+        changed = true;
+        await setMark(M, "m1", { status: "late" });
+      }
+      return answer;
+    });
+    expect(server.calls.map((c) => c.map((i) => i.kind))).toEqual([
+      ["meeting_mark"],
+      ["meeting_mark"],
+    ]);
+    expect(server.marks.get(`${M}:m1`)?.status).toBe("late");
+    expect((await db.marks.get(markKey(M, "m1")))?.status).toBe("late");
+  });
+
+  it("a rejected mark is reported and dropped from the phone", async () => {
+    await db.meetings.put({
+      id: M,
+      department_id: "d",
+      schedule_id: null,
+      title: "Worship practice",
+      type: "practice",
+      starts_at: "2026-12-12T13:00:00Z",
+      venue: null,
+      locked: false,
+      locks_at: "2026-12-14T13:00:00Z",
+      department: { id: "d", name: "Worship", path: ["Worship"], leaders: [] },
+      people: [{ id: "m1", full_name: "Grace W", category: "woman", role: null, is_guest: false }],
+    });
+    await setMark(M, "m1", { status: "present" });
+    const problems = await flush(async (items) =>
+      items.map((i) => ({
+        id: i.id,
+        kind: i.kind,
+        status: "rejected" as const,
+        reason: "This register is locked.",
+      })),
+    );
+    expect(problems).toEqual([{ name: "Grace W", reason: "This register is locked." }]);
+    expect(await db.marks.get(markKey(M, "m1"))).toBeUndefined();
+  });
+
+  it("server marks merge, but never over this phone's unsent ones", async () => {
+    await setMark(M, "m1", { status: "late" });
+    const server = (member: string, status: ServerMark["status"]): ServerMark => ({
+      id: `s-${member}`,
+      meeting_id: M,
+      member_id: member,
+      status,
+      absence_reason: null,
+      note: null,
+      is_guest: false,
+      marked_at: "2026-12-12T13:05:00Z",
+    });
+    await mergeServerMarks(M, [server("m1", "present"), server("m2", "present")]);
+    expect((await db.marks.get(markKey(M, "m1")))?.status).toBe("late");
+    expect((await db.marks.get(markKey(M, "m2")))?.pending).toBe(false);
   });
 });
