@@ -23,7 +23,7 @@ from app.models import (
 )
 from tests.conftest import Headers
 from tests.factories import leader_of, make_department, make_member, make_user
-from tests.phase6 import WEDNESDAY, check_in, old_member, service, sunday
+from tests.phase6 import WEDNESDAY, check_in, old_member, run_rules, service, sunday
 
 Auth = Callable[[User], Headers]
 
@@ -219,8 +219,8 @@ def test_month_before_its_first_sunday_reports_last_month(client: FlaskClient, a
     assert widget(body, "attendance_rate")["percent"] == 100
 
 
-def test_needs_followup_from_attendance(client: FlaskClient, auth: Auth) -> None:
-    """R-30: absent N Sundays in a row (the setting), until Phase 7 brings follow-ups."""
+def test_needs_followup_from_followups(client: FlaskClient, auth: Auth) -> None:
+    """Phase 7: the card lists open follow-ups (the rule runs in the cron job)."""
     regular = old_member("Regular")
     gone4 = old_member("Peter Kamau", location="Ruaka", phone="+254712000001")
     gone3 = old_member("Esther Wambui", "female", location="Karuri")
@@ -231,19 +231,25 @@ def test_needs_followup_from_attendance(client: FlaskClient, auth: Auth) -> None
     del gone4
 
     body = get(client, auth(make_user("secretary", with_member=False))).get_json()
+    assert widget(body, "needs_followup")["count"] == 0  # nothing until the rules run
+    run_rules()
+    body = get(client, auth(make_user("secretary", with_member=False))).get_json()
     card = widget(body, "needs_followup")
-    assert card["rule"] == 3
     assert card["count"] == 1
-    assert card["items"][0]["full_name"] == "Peter Kamau"
-    assert card["items"][0]["absent_sundays"] == 4
-    assert card["items"][0]["phone"] == "+254712000001"  # the Secretary sees contacts
+    assert card["by_kind"] == {"member_absent_sundays": 1}
+    item = card["items"][0]
+    assert item["full_name"] == "Peter Kamau"
+    assert item["kind"] == "member_absent_sundays"
+    assert item["missed"] == 4
+    assert item["phone"] == "+254712000001"  # the Secretary sees contacts
 
     s = db.session.get(ChurchSettings, 1)
     assert s is not None
     s.rules = {**(s.rules or {}), "member_absent_sundays": 2}
     db.session.commit()
+    run_rules()
     card = widget(get(client, auth(make_user("secretary"))).get_json(), "needs_followup")
-    assert [i["full_name"] for i in card["items"]] == ["Peter Kamau", "Esther Wambui"]
+    assert sorted(i["full_name"] for i in card["items"]) == ["Esther Wambui", "Peter Kamau"]
 
 
 def test_visitor_needs_followup_after_missed_sundays(client: FlaskClient, auth: Auth) -> None:
@@ -251,10 +257,12 @@ def test_visitor_needs_followup_after_missed_sundays(client: FlaskClient, auth: 
     other = old_member("Regular")
     sunday(date(2026, 12, 6), [v, other])
     sunday(date(2026, 12, 13), [other])
+    run_rules()
     h = auth(make_user("bishop", with_member=False))
     assert widget(get(client, h).get_json(), "new_visitors")["need_followup"] == 0
     sunday(date(2026, 12, 20), [other])
     with time_machine.travel(datetime(2026, 12, 21, 9, 0, tzinfo=UTC), tick=False):
+        run_rules()
         h = auth(make_user("bishop", with_member=False))  # a token made after the jump
         assert widget(get(client, h).get_json(), "new_visitors")["need_followup"] == 1
 

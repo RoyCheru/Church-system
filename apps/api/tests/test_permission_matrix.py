@@ -28,6 +28,7 @@ LIVE = {"bishop", "secretary", *LEADERS}  # attendance.view_live
 EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
 MEETINGS = {"bishop", *LEADERS}  # meetings.manage / meetings.take_register
 DASH = {"bishop", "secretary", *LEADERS}  # dashboard.*, events.manage (R-33), reports.*
+FOLLOWUPS = {"bishop", "secretary", *LEADERS}  # followups.view / .manage; visitors.manage
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -132,6 +133,15 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/reports/monthly.xlsx?department_id={missing}", DASH),
     ("GET", "/api/v1/members/{member}/attendance", VIEWERS),
     ("GET", "/api/v1/members/{missing}/attendance.pdf", VIEWERS),
+    # Phase 7: follow-ups and visitors
+    ("GET", "/api/v1/followups", FOLLOWUPS),
+    ("GET", "/api/v1/followups/summary", FOLLOWUPS),
+    ("GET", "/api/v1/followups/{missing}", FOLLOWUPS),
+    ("POST", "/api/v1/followups/{missing}/logs", FOLLOWUPS),
+    ("POST", "/api/v1/followups/{missing}/dismiss", FOLLOWUPS),
+    ("GET", "/api/v1/members/{member}/followups", FOLLOWUPS),
+    ("GET", "/api/v1/visitors", FOLLOWUPS),
+    ("GET", "/api/v1/settings/alert-recipients/options", {"super_admin"}),
 ]
 
 

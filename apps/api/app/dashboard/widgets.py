@@ -12,15 +12,16 @@ from datetime import date, datetime, timedelta
 from functools import cached_property
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 
 from app.attendance.services import nairobi_today
 from app.authz.core import CHURCH, can, can_church, department_subtree, scope_for
 from app.common.time import utcnow
 from app.events import service as ev
 from app.extensions import db
+from app.followups import service as fs
 from app.members.scope import live_member
-from app.models import Department, DepartmentLeader, DepartmentMember, Member, User
+from app.models import Department, DepartmentLeader, DepartmentMember, Followup, Member, User
 from app.reports import metrics as mx
 
 CHURCH_SCOPE = "church"
@@ -179,25 +180,51 @@ def last_sunday_breakdown(ctx: Context) -> dict[str, Any]:
     return {"date": day.isoformat() if day else None, **head, "small": _small(head["total"])}
 
 
-def _absent_list(ctx: Context, limit: int = 5) -> dict[str, Any]:
-    rows = mx.absent_streaks(ctx.pop, ctx.today)
-    contacts = ctx.holds("members.view_contacts")
-    dept_names = _department_names([a.person.id for a in rows[:limit]], ctx.pop)
+def _followups(ctx: Context, limit: int = 5) -> dict[str, Any]:
+    """Open follow-ups for the population being viewed (replaces the R-30 live list).
+
+    Church scope: every open follow-up. A department: those of the department and of its people
+    (and the visitors they invited).
+    """
+    stmt = (
+        select(Followup)
+        .join(Member, Member.id == Followup.member_id)
+        .where(Followup.status == "open", fs.visible_clause(ctx.user))
+    )
+    if ctx.pop is not None:
+        scope = frozenset(ctx.pop)
+        stmt = stmt.where(
+            or_(
+                Followup.department_id.in_(list(scope)),
+                and_(Followup.department_id.is_(None), fs.reach(scope)),
+            )
+        )
+    rows = db.session.scalars(stmt.order_by(Followup.opened_at.desc(), Member.full_name)).all()
+    by_kind: dict[str, int] = {}
+    for f in rows:
+        by_kind[f.kind] = by_kind.get(f.kind, 0) + 1
+    items = []
+    for item in fs.serialise_many(ctx.user, list(rows[:limit])):
+        m = item["member"]
+        items.append(
+            {
+                "followup_id": item["id"],
+                "kind": item["kind"],
+                "member_id": m["id"],
+                "full_name": m["full_name"],
+                "location": m["location"],
+                "department": (item["department"] or {}).get("name")
+                or (m["departments"][0] if m["departments"] else None),
+                "missed": item["detail"].get("missed"),
+                "visits": item["detail"].get("visits"),
+                "phone": m["phone"],
+            }
+        )
     return {
         "rule": mx.rule("member_absent_sundays", 3),
         "count": len(rows),
-        "items": [
-            {
-                "member_id": str(a.person.id),
-                "full_name": a.person.full_name,
-                "location": a.person.location,
-                "absent_sundays": a.streak,
-                "department": dept_names.get(a.person.id),
-                "phone": a.person.phone if contacts else None,
-            }
-            for a in rows[:limit]
-        ],
-        "source": "attendance",  # R-30: replaced by follow-ups in Phase 7
+        "by_kind": by_kind,
+        "items": items,
     }
 
 
@@ -223,7 +250,7 @@ def _department_names(member_ids: list[uuid.UUID], pop: mx.Population) -> dict[u
 
 
 def needs_followup(ctx: Context) -> dict[str, Any]:
-    return _absent_list(ctx)
+    return _followups(ctx)
 
 
 def consent_pending(ctx: Context) -> dict[str, Any]:
@@ -281,7 +308,7 @@ def joined_recently(ctx: Context) -> dict[str, Any]:
 
 
 def team_followups(ctx: Context) -> dict[str, Any]:
-    return _absent_list(ctx)
+    return _followups(ctx)
 
 
 def church_benchmark(ctx: Context) -> dict[str, Any]:

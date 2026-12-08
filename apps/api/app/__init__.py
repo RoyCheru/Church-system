@@ -88,6 +88,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.dashboard.routes import bp as dashboard_bp
     from app.departments.routes import bp as departments_bp
     from app.events.routes import bp as events_bp
+    from app.followups.routes import bp as followups_bp
     from app.health import bp as health_bp
     from app.households.routes import bp as households_bp
     from app.imports.files import bp as files_bp
@@ -120,6 +121,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         meetings_bp,
         dashboard_bp,
         events_bp,
+        followups_bp,
         reports_bp,
         cron_bp,
     ):

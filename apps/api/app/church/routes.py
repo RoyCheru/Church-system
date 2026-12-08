@@ -1,16 +1,19 @@
 """Church settings (profile and service times in Phase 1; rules arrive with their features)."""
 
 import re
+import uuid
 from typing import Any, Literal
 
 from flask import Blueprint
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
 
 from app.audit import service as audit
 from app.common.http import authenticated, parse_body, require
 from app.errors import ApiError
 from app.extensions import db
-from app.models import ChurchSettings
+from app.models import ChurchSettings, Member, User
+from app.notifications.service import church_holders
 
 bp = Blueprint("church_settings", __name__, url_prefix="/api/v1/settings")
 
@@ -38,6 +41,41 @@ class ImportLimits(BaseModel):
     max_pages_per_day: int = Field(ge=1, le=1000)
 
 
+class Rules(BaseModel):
+    """Automatic rules (PRD 5.12, §6.2-6.4). Every field optional: only those sent change."""
+
+    visitor_missed_sundays: int | None = Field(default=None, ge=1, le=12)
+    membership_after_visits: int | None = Field(default=None, ge=2, le=52)
+    member_absent_sundays: int | None = Field(default=None, ge=1, le=26)
+    inactive_after_weeks: int | None = Field(default=None, ge=2, le=104)
+    dept_meetings_missed: int | None = Field(default=None, ge=1, le=12)
+    register_lock_hours: int | None = Field(default=None, ge=1, le=720)
+    visitor_followup_on: bool | None = None
+    membership_suggestion_on: bool | None = None
+    member_absence_on: bool | None = None
+    inactive_on: bool | None = None
+    dept_meetings_on: bool | None = None
+
+
+class AutoMessages(BaseModel):
+    """Stored now; messaging sends them from Phase 8 (R-35)."""
+
+    welcome_visitor_sms: bool | None = None
+    birthday_sms: bool | None = None
+    child_birthday_sms: bool | None = None
+    we_missed_you_sms: bool | None = None
+    event_reminders: bool | None = None
+
+
+class AlertRecipients(BaseModel):
+    """ADR-023: user ids per alert type; an empty list means every eligible person."""
+
+    visitor_not_returned: list[uuid.UUID] | None = None
+    member_absent_sundays: list[uuid.UUID] | None = None
+    membership_suggestion: list[uuid.UUID] | None = None
+    digest: list[uuid.UUID] | None = None
+
+
 class UpdateSettings(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     branch: str | None = Field(default=None, max_length=80)
@@ -47,6 +85,12 @@ class UpdateSettings(BaseModel):
     sms_rate_cents: int | None = Field(default=None, ge=0, le=100_000)
     service_times: list[ServiceTime] | None = None
     import_limits: ImportLimits | None = None
+    rules: Rules | None = None
+    auto_messages: AutoMessages | None = None
+    alert_recipients: AlertRecipients | None = None
+
+
+MERGED = ("rules", "auto_messages", "alert_recipients")
 
 
 def get_settings_row() -> ChurchSettings:
@@ -80,14 +124,33 @@ def get_settings() -> dict[str, Any]:
     return serialise(get_settings_row())
 
 
+@bp.get("/alert-recipients/options")
+@require("settings.manage")
+def alert_recipient_options() -> dict[str, Any]:
+    """Who can receive follow-up alerts: church-wide ``followups.manage`` holders (ADR-023)."""
+    ids = church_holders("followups.manage")
+    rows = db.session.execute(
+        select(User.id, Member.full_name, User.email)
+        .join(Member, Member.id == User.member_id, isouter=True)
+        .where(User.id.in_(list(ids)))
+    )
+    items = [{"id": str(uid), "name": name or email or "User"} for uid, name, email in rows]
+    return {"items": sorted(items, key=lambda i: i["name"])}
+
+
 @bp.patch("")
 @require("settings.manage")
 def update_settings() -> dict[str, Any]:
     body = parse_body(UpdateSettings)
     row = get_settings_row()
     before = serialise(row)
-    data = body.model_dump(exclude_unset=True)
+    data = body.model_dump(exclude_unset=True, mode="json")
     for key, value in data.items():
+        if key in MERGED:  # only the keys sent change; the rest keep their values
+            value = {
+                **dict(getattr(row, key) or {}),
+                **{k: v for k, v in value.items() if v is not None},
+            }
         setattr(row, key, value)
     audit.record("settings.updated", "church_settings", "1", before=before, after=serialise(row))
     db.session.commit()

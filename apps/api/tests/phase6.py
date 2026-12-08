@@ -53,3 +53,15 @@ def sunday(day: date, people: Iterable[Member], status: str = "closed") -> Servi
     s = service(day, status=status)
     check_in(s, people)
     return s
+
+
+def run_rules(at: datetime | None = None) -> dict[str, object]:
+    """Run the Phase 7 follow-up rules (what the hourly cron job does) and commit."""
+    from app.common.time import utcnow
+    from app.followups import alerts, engine
+
+    now = at or utcnow()
+    result = engine.run(now).as_dict()
+    result["notified"] = alerts.notify_new(now)
+    db.session.commit()
+    return result

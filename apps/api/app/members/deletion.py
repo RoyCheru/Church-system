@@ -16,6 +16,7 @@ from app.common.http import current_user, parse_body, parse_uuid, require
 from app.common.time import utcnow
 from app.errors import ApiError, conflict, forbidden, not_found
 from app.extensions import db
+from app.followups.engine import close_for_member
 from app.members.scope import get_member, in_scope, require_in_scope
 from app.models import (
     AuditLog,
@@ -29,6 +30,7 @@ from app.models import (
     User,
     UserRole,
 )
+from app.models.followups import FOLLOWUP_KINDS, Followup, FollowupLog
 from app.notifications.service import church_holders, notify
 
 bp = Blueprint("deletion", __name__, url_prefix="/api/v1")
@@ -114,6 +116,13 @@ def anonymise(member: Member, actor: User, request_id: uuid.UUID) -> None:
     db.session.execute(
         update(Member).where(Member.guardian_member_id == member.id).values(guardian_member_id=None)
     )
+    # Follow-ups: open ones close; what was written about the person goes.
+    close_for_member(member.id, FOLLOWUP_KINDS, "dismissed", now, actor.id)
+    followup_ids = select(Followup.id).where(Followup.member_id == member.id)
+    db.session.execute(
+        update(FollowupLog).where(FollowupLog.followup_id.in_(followup_ids)).values(note=None)
+    )
+    db.session.execute(update(Followup).where(Followup.member_id == member.id).values(detail={}))
     # Later phases add: form answers (10), message recipient phones (8), import raw rows/crops (3).
 
     member.full_name = REMOVED_NAME

@@ -15,6 +15,12 @@ DEFAULT_RULES: dict[str, Any] = {
     "inactive_after_weeks": 8,
     "dept_meetings_missed": 3,
     "register_lock_hours": 48,
+    # Phase 7: each automatic rule can be switched off (missing = on).
+    "visitor_followup_on": True,
+    "membership_suggestion_on": True,
+    "member_absence_on": True,
+    "inactive_on": True,
+    "dept_meetings_on": True,
 }
 DEFAULT_AUTO_MESSAGES: dict[str, Any] = {
     "welcome_visitor_sms": True,

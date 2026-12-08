@@ -438,6 +438,10 @@ def apply_mark(
     )
     if row is None:  # pragma: no cover - the upsert above always leaves a row
         raise MarkRejected("The mark could not be saved.")
+    if changed and row.status in ("present", "late"):
+        from app.followups import engine
+
+        engine.on_meeting_present(member_id, m.department_id, now)  # ADR-044, R-38
     if changed and locked_edit:
         audit.record(
             "meeting_attendance.locked_edit",

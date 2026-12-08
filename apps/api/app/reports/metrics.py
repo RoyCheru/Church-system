@@ -26,7 +26,7 @@ from sqlalchemy import ColumnElement, and_, column, extract, func, select, table
 from app.common.time import NAIROBI
 from app.extensions import db
 from app.members.scope import live_member, members_in_departments
-from app.models import ChurchSettings, Meeting, MeetingAttendance, Member, Service
+from app.models import ChurchSettings, Followup, Meeting, MeetingAttendance, Member, Service
 
 SMALL = 10
 
@@ -265,45 +265,15 @@ def rule(key: str, default: int) -> int:
     return value if isinstance(value, int) and value > 0 else default
 
 
-@dataclass(frozen=True)
-class Absent:
-    person: Person
-    streak: int  # Sundays missed in a row, up to the last Sunday
-
-
-def absent_streaks(pop: Population, today: date, lookback: int = 26) -> list[Absent]:
-    """Members who missed at least ``member_absent_sundays`` Sundays in a row (R-30).
-
-    Only Sundays after a member joined count. Sorted by the longest run first.
-    """
-    threshold = rule("member_absent_sundays", 3)
-    days = last_sundays(max(lookback, threshold), today)
-    if len(days) < threshold:
-        return []
-    members = members_of(pop)
-    pres = presence(days, pop)
-    out: list[Absent] = []
-    for p in members.values():
-        streak = 0
-        for day in reversed(days):
-            if day < p.joined or p.id in pres.present(day):
-                break
-            streak += 1
-        if streak >= threshold:
-            out.append(Absent(p, streak))
-    out.sort(key=lambda a: (-a.streak, a.person.full_name))
-    return out
-
-
 def visitors_needing_followup(
     first_from: date, first_to: date, pop_ids: Population, today: date
 ) -> tuple[int, int]:
     """Of visitors first seen in [first_from, first_to]: (how many, how many need follow-up).
 
-    A visitor needs follow-up when ``visitor_missed_sundays`` Sundays have passed since their last
-    visit with no attendance (R-30). For a department, visitors invited by its members.
+    "Need follow-up" = an open ``visitor_not_returned`` follow-up (Phase 7, replaces R-30). For a
+    department, visitors invited by its members. ``today`` is kept for the callers' symmetry.
     """
-    stmt = select(Member.id, Member.first_visit_date).where(
+    stmt = select(Member.id).where(
         live_member(),
         Member.first_visit_date >= first_from,
         Member.first_visit_date <= first_to,
@@ -311,33 +281,17 @@ def visitors_needing_followup(
     if pop_ids is not None:
         inviters = select(Member.id).where(members_in_departments(pop_ids))
         stmt = stmt.where(Member.invited_by_member_id.in_(inviters))
-    visitors: dict[uuid.UUID, date | None] = {mid: first for mid, first in db.session.execute(stmt)}
-    if not visitors:
+    ids = list(db.session.scalars(stmt))
+    if not ids:
         return 0, 0
-    missed = rule("visitor_missed_sundays", 2)
-    last_visit: dict[uuid.UUID, date] = {}
-    sp = sunday_presence
-    for mid, last in db.session.execute(
-        select(sp.c.member_id, func.max(sp.c.date))
-        .where(sp.c.member_id.in_(list(visitors)))
-        .group_by(sp.c.member_id)
-    ):
-        last_visit[mid] = last
-    status = {
-        mid: st
-        for mid, st in db.session.execute(
-            select(Member.id, Member.status).where(Member.id.in_(list(visitors)))
+    need = db.session.scalar(
+        select(func.count(func.distinct(Followup.member_id))).where(
+            Followup.member_id.in_(ids),
+            Followup.kind == "visitor_not_returned",
+            Followup.status == "open",
         )
-    }
-    recent = last_sundays(missed, today)
-    need = 0
-    for mid, first in visitors.items():
-        if status.get(mid) != "visitor":
-            continue
-        last = last_visit.get(mid) or first or today
-        if len(recent) == missed and all(day > last for day in recent):
-            need += 1
-    return len(visitors), need
+    )
+    return len(ids), int(need or 0)
 
 
 # --- meetings -------------------------------------------------------------------------------

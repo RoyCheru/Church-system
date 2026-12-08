@@ -71,6 +71,19 @@ def register_cli(app: Flask) -> None:
 
         click.echo(tick())
 
+    @app.cli.command("followups-run")
+    def followups_run() -> None:
+        """Run the follow-up rules now and announce new follow-ups (idempotent, ADR-044)."""
+        from app.common.time import utcnow
+        from app.extensions import db
+        from app.followups import alerts, engine
+
+        now = utcnow()
+        result = engine.run(now).as_dict()
+        result["notified"] = alerts.notify_new(now)
+        db.session.commit()
+        click.echo(result)
+
     @app.cli.command("sync-permissions")
     def sync_permissions_cmd() -> None:
         """Insert missing permissions, system roles and the settings row (idempotent)."""

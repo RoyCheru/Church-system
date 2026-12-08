@@ -2,6 +2,7 @@
 
 from app.models.attendance import Job, Service, ServiceAttendance
 from app.models.events import Event
+from app.models.followups import Followup, FollowupLog
 from app.models.identity import (
     AuthSession,
     BishopHandover,
@@ -37,6 +38,8 @@ __all__ = [
     "DepartmentLeader",
     "DepartmentMember",
     "Event",
+    "Followup",
+    "FollowupLog",
     "Household",
     "HouseholdMember",
     "ImportBatch",

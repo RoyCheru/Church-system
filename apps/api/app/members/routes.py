@@ -22,6 +22,7 @@ from app.common.phone import normalise_phone
 from app.common.time import utcnow
 from app.errors import ApiError, conflict, forbidden, not_found
 from app.extensions import db
+from app.followups import engine
 from app.members.scope import (
     get_member,
     in_scope,
@@ -516,6 +517,13 @@ def confirm_membership(member_id: str) -> dict[str, Any]:
     member.status = "member"
     member.became_member_at = utcnow()
     member.membership_approved_by = user.id
+    engine.close_for_member(
+        member.id,
+        ("membership_suggestion", "visitor_not_returned"),
+        "confirmed",
+        member.became_member_at,
+        user.id,
+    )
     audit.record("member.membership_confirmed", "member", member.id)
     db.session.commit()
     return detail(user, member)

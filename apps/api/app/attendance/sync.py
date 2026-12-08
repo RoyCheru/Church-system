@@ -158,6 +158,9 @@ def _insert_checkin(
         .returning(ServiceAttendance.id)
     )
     if db.session.execute(stmt).scalar() is not None:
+        from app.followups import engine  # local: follow-ups import attendance helpers
+
+        engine.on_sunday_checkin(member_id, utcnow(), user.id)  # ADR-044/045
         return "ok", attendance_id
     # Someone else (another usher) checked this person in first: keep theirs.
     other = db.session.scalar(

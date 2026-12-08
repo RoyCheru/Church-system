@@ -13,7 +13,7 @@ from sqlalchemy import select, update
 from app.auth.passwords import hash_password
 from app.authz.leadership import assign_leader
 from app.authz.seed import sync_permissions
-from app.common.time import NAIROBI
+from app.common.time import NAIROBI, utcnow
 from app.extensions import db
 from app.models import (
     Department,
@@ -444,6 +444,20 @@ def seed_events() -> str:
     return f"Seeded {len(events)} events."
 
 
+def seed_followups() -> str:
+    """Phase 7: run the follow-up rules once over the demo history (as the cron would)."""
+    from app.followups import alerts, engine
+    from app.models import Followup
+
+    if db.session.scalar(select(Followup.id).limit(1)) is not None:
+        return "Follow-ups already present."
+    now = utcnow()
+    result = engine.run(now)
+    alerts.notify_new(now)
+    db.session.commit()
+    return f"Opened {sum(result.opened.values())} follow-ups."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
@@ -455,6 +469,7 @@ def seed_demo() -> str:
                 seed_meetings(),
                 seed_member_history(),
                 seed_events(),
+                seed_followups(),
             ]
         )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
@@ -525,6 +540,7 @@ def seed_demo() -> str:
             seed_meetings(),
             seed_member_history(),
             seed_events(),
+            seed_followups(),
         ]
     )
     return (

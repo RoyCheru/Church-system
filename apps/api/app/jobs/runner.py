@@ -46,10 +46,27 @@ def _ensure_services(payload: dict[str, Any]) -> dict[str, Any]:
     return {"created": created}
 
 
+def _run_followups(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.followups import alerts, engine
+
+    now = utcnow()
+    result = engine.run(now)
+    sent = alerts.notify_new(now)
+    return {**result.as_dict(), "notified": sent}
+
+
+def _followup_digest(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.followups import alerts
+
+    return {"notified": alerts.digest(utcnow())}
+
+
 HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]] = {
     "services.ensure": _ensure_services,
     "meetings.ensure": _ensure_meetings,
     "meetings.lock": _lock_registers,
+    "followups.run": _run_followups,
+    "followups.digest": _followup_digest,
 }
 
 
@@ -59,6 +76,23 @@ class Periodic:
     # The period this run belongs to; one job per key, however many ticks arrive.
     key: Callable[[datetime], str]
     payload: dict[str, Any]
+    # Whether this period's run is due yet (most are due as soon as the period starts).
+    due: Callable[[datetime], bool] = lambda now: True
+
+
+def _hour(now: datetime) -> str:
+    return now.astimezone(NAIROBI).strftime("%Y-%m-%dT%H")
+
+
+def _iso_week(now: datetime) -> str:
+    year, week, _ = now.astimezone(NAIROBI).isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def _after_monday_8am(now: datetime) -> bool:
+    """The Monday digest (PRD 5.12) is due from Monday 08:00 Nairobi for the rest of the week."""
+    local = now.astimezone(NAIROBI)
+    return local.isoweekday() > 1 or local.hour >= 8
 
 
 PERIODIC: tuple[Periodic, ...] = (
@@ -77,6 +111,8 @@ PERIODIC: tuple[Periodic, ...] = (
         lambda now: now.astimezone(NAIROBI).strftime("%Y-%m-%dT%H"),  # hourly
         {},
     ),
+    Periodic("followups.run", _hour, {}),  # hourly; idempotent (ADR-044)
+    Periodic("followups.digest", _iso_week, {}, _after_monday_8am),  # weekly
 )
 
 
@@ -91,7 +127,9 @@ def enqueue(kind: str, dedupe_key: str, payload: dict[str, Any], run_at: datetim
 
 
 def enqueue_due(now: datetime) -> int:
-    n = sum(enqueue(p.kind, f"{p.kind}:{p.key(now)}", p.payload, now) for p in PERIODIC)
+    n = sum(
+        enqueue(p.kind, f"{p.kind}:{p.key(now)}", p.payload, now) for p in PERIODIC if p.due(now)
+    )
     db.session.commit()
     return n
 
