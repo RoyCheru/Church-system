@@ -27,6 +27,7 @@ GATE = {"bishop", "secretary", "gate_usher"}  # attendance.gate at church scope 
 LIVE = {"bishop", "secretary", *LEADERS}  # attendance.view_live
 EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
 MEETINGS = {"bishop", *LEADERS}  # meetings.manage / meetings.take_register
+DASH = {"bishop", "secretary", *LEADERS}  # dashboard.*, events.manage (R-33), reports.*
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -116,6 +117,21 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/meetings/{missing}/register", MEETINGS),
     ("PUT", "/api/v1/meetings/{missing}/register", MEETINGS),
     ("GET", "/api/v1/meetings/{missing}/guest-search?q=grace", MEETINGS),
+    # Phase 6: dashboard, events, reports, member attendance
+    ("GET", "/api/v1/dashboard", DASH),
+    ("GET", "/api/v1/events", DASH),
+    ("POST", "/api/v1/events", DASH),
+    ("GET", "/api/v1/events/{missing}", DASH),
+    ("PATCH", "/api/v1/events/{missing}", DASH),
+    ("DELETE", "/api/v1/events/{missing}", DASH),
+    ("POST", "/api/v1/events/{missing}/reminder", DASH),
+    ("DELETE", "/api/v1/events/{missing}/reminder", DASH),
+    ("GET", "/api/v1/reports/options", DASH),
+    ("GET", "/api/v1/reports/monthly?department_id={missing}", DASH),
+    ("GET", "/api/v1/reports/monthly.pdf?department_id={missing}", DASH),
+    ("GET", "/api/v1/reports/monthly.xlsx?department_id={missing}", DASH),
+    ("GET", "/api/v1/members/{member}/attendance", VIEWERS),
+    ("GET", "/api/v1/members/{missing}/attendance.pdf", VIEWERS),
 ]
 
 
