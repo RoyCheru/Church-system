@@ -4,6 +4,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 5 (2026-12-07)
+- **Meeting schedules:** weekly meetings per department (title, type, day, time, venue), created two weeks ahead by a job and when the list opens; pausing, moving or removing a schedule changes only future meetings nobody has marked. One-off meetings too.
+- **Registers:** Present / Late / Absent per person, absence reasons (Sick, Travel, Work, Family, No reason given, Other + note), "Mark all present", guests from anywhere in the church (name, category and location only), roles in the department shown under each name, the meeting in the header (ADR-015).
+- **Offline (ADR-040):** the leader's meetings from yesterday to +7 days kept on the phone; every tap saved at once and queued; an absence waits on the phone until it has a reason; marks sync through `POST /sync` (`meeting_mark`, the later mark wins, ADR-039). Any register opens offline after a reload.
+- **Lock (ADR-038):** registers lock 48 hours after the start (setting `register_lock_hours`); marks taken before the lock still sync; after it, changes need `meetings.manage`, a note, and are audited.
+- **Web:** `/meetings` (today, coming up, earlier; department filter; new meeting), `/meetings/register?id=…`, a Meetings card on each department page, a link in More.
+- **Jobs:** `meetings.ensure` and `meetings.lock`, hourly.
+- **Database:** migration 0006 (`meeting_schedules`, `meetings`, `meeting_attendance`).
+- **Seed:** weekly practice and prayer meeting for the demo leaders, with two past registers.
+- **Tests:** 278 pytest (schedules in Nairobi time, schedule changes, register rules, guests, scope, sync upserts and clock clamping, late sync before the lock, locked edits 403/400/audited, lock hours from settings, permission matrix), 80 Vitest (marks outbox, drafts, conflicts, pack pruning, counts), Playwright on desktop and Pixel 7 for the meetings flows.
+
+### Changed — Phase 5
+- Offline mode (ADR-035) also covers register takers; the offline screen links to the gate and/or meetings.
+- A member with a meeting mark counts as "touched", so undoing their import keeps them (ADR-033).
+- The logout warning speaks of "register records" (gate and meetings).
+
 ### Added — Phase 4 (2026-12-06)
 - **Sunday services:** created from `church_settings.service_times` (default Sunday 09:00) by a periodic job 7 days ahead, and on demand by `GET /services/today`; ad-hoc services; close with a summary (men, women, children, early arrivals, new visitors).
 - **Gate register (offline first, ADR-035):** the gate list, check-ins and an outbox in IndexedDB; search by name or the last 3 phone digits (ADR-036), with the server checking longer numbers when online; tap to check in, tap again to undo (a void once synced, never a delete); visitor quick-add (name, phone, gender, adult/child, invited by); live Men/Women/Children counters; "Offline · N to sync" badge; sync every 15 s and on reconnect; other ushers' taps pulled in.

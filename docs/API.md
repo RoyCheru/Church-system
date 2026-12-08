@@ -127,12 +127,23 @@ Every route needs `members.import` at church scope. Importing with status `membe
 | POST | `/services/{id}/early-arrivals` `{member_id}` (404 outside scope) | `attendance.mark_early_arrival` (scoped) |
 | POST | `/internal/cron/tick` (header `X-Cron-Secret`; 404 when unset or wrong) | cron only (ADR-006) |
 
-## Meetings (Phase 5)
+## Meetings (Phase 5) ✅
+Scope: `meetings.manage` changes schedules and meetings; `meetings.take_register` (or `meetings.manage`) reads and takes registers. Both are checked for the meeting's department (sub-teams included). A meeting or department outside scope is a 404.
+
 | Method | Path | Permission |
 |---|---|---|
-| GET/POST | `/meeting-schedules` · PATCH/DELETE `/{id}` | `meetings.manage` (scoped) |
-| GET/POST | `/meetings` · GET/PATCH/DELETE `/meetings/{id}` | `meetings.manage` (scoped) |
-| GET/PUT | `/meetings/{id}/register` | `meetings.take_register` (scoped; locked → `meetings.manage` + note) |
+| GET | `/departments/{id}/meeting-schedules` | take_register or manage |
+| POST | `/departments/{id}/meeting-schedules` `{title, type, weekday 0–6 (Mon–Sun), time "HH:MM", venue}`: creates the next 14 days of meetings | `meetings.manage` |
+| PATCH | `/meeting-schedules/{id}` (title, type, weekday, time, venue, active): future unmarked meetings follow; marked ones stay | `meetings.manage` |
+| DELETE | `/meeting-schedules/{id}`: future unmarked meetings removed; marked ones and marks stay | `meetings.manage` |
+| GET | `/meetings?department_id=&from=&to=` (default ±14 days; at most 120), with counts; creates due meetings first | take_register or manage |
+| POST | `/meetings` `{department_id, title, type, date, time, venue}` (one-off; two days ago to three months ahead) | `meetings.manage` |
+| GET · PATCH · DELETE | `/meetings/{id}` (DELETE = soft delete; marks kept) | read: take_register or manage; change: `meetings.manage` |
+| GET | `/meetings/offline-pack`: meetings from yesterday to +7 days with rosters and marks (ADR-040) | take_register or manage |
+| GET | `/meetings/{id}/register`: meeting, department path and leaders, roster (no phones), marks, counts, `can_manage` | take_register or manage |
+| PUT | `/meetings/{id}/register` `{marks: [{member_id, status, absence_reason, note, marked_at}], note}`: all or nothing; locked → `meetings.manage` + `note` (403 / 400 `note_required`), audited per mark (ADR-038) | take_register or manage |
+| GET | `/meetings/{id}/guest-search?q=`: church-wide by name; id, name, category, location, status only (Q-22) | take_register or manage |
+| POST | `/sync` item `meeting_mark` `{id, meeting_id, member_id, status, absence_reason, note, marked_at}` → `ok` / `duplicate` (+ `mark`, the stored one) / `rejected` + reason (ADR-039) | take_register or manage for that department |
 
 ## Dashboard, events, reports, attendance (Phase 6)
 | Method | Path | Permission |

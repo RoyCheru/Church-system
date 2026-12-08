@@ -9,6 +9,8 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | Q-02 | Which domain will be bought, and who manages DNS? | Netlify proxy mode for demos until then (ADR-005). | Phase 11 (ideally earlier for staging) |
 | Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
+| Q-21 | Does a department's meeting register include its sub-teams' members (a Praise & Worship fellowship also lists the Choir and Instrumentalists)? | Yes: the department and all its sub-teams. | Phase 5 |
+| Q-22 | To add a guest to a meeting, a leader searches all members and visitors by name, seeing only name, category and location (no phone). Acceptable, given leaders otherwise see only their departments? | Yes, with those minimal fields; adding a brand-new person stays with the gate and the Members page. | Phase 5 |
 
 ## Resolved
 

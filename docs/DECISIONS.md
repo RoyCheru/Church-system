@@ -338,3 +338,24 @@ Touched members are kept, and the undo result names them. Fields filled in on ex
 
 **Decision.** The check-in time comes from the phone, but the server limits it to the service's date (Nairobi) and never later than now. After a register is closed, items timed before `closed_at` are still accepted (they were taken while it was open and synced late); newer ones are refused with "This register is closed." Each sync item is applied on its own (a savepoint per item), so one refusal never loses the rest.
 
+## ADR-038 — Department register lock
+**Date:** 2026-12-07 · **Status:** proposed (Phase 5)
+
+**Decision.** A register can be changed until `starts_at + register_lock_hours` (church setting, 48 by default). The lock is **computed from the clock** on every request, so a late or missed cron tick never leaves a register open; an hourly job only stamps `status = locked` for lists.
+- Marks taken on a phone before the lock but synced after it are accepted (as ADR-037 does for the gate). A mark timed after the lock is refused with "This register is locked."
+- After the lock, changes are made online only, through `PUT /meetings/{id}/register` with a note. They need `meetings.manage` for that department (403 otherwise, 400 without a note). Each changed mark is audited with before, after and the note (ids only, no names).
+
+## ADR-039 — Meeting marks are upserts; the later mark wins
+**Date:** 2026-12-07 · **Status:** proposed (Phase 5)
+
+**Decision.** Unlike a check-in, a mark changes (Present → Late → Absent). There is one row per person per meeting. A new mark replaces the stored one only if its `marked_at` is later; the phone's time is clamped to now, so a phone with a clock in the future cannot win every conflict. Resending the same mark returns `duplicate` with the stored mark, and the phone takes the server's answer. An absence needs a reason ("Other" also needs a note); until it has one, the mark stays on the phone and is not sent. Marks are never deleted (ADR-022), and a meeting is soft-deleted with its marks kept.
+
+## ADR-040 — Offline for department registers
+**Date:** 2026-12-07 · **Status:** proposed (Phase 5)
+
+**Decision.** ADR-035 extends to users who can take a register (`meetings.take_register` or `meetings.manage`, any scope).
+- While online, the phone keeps a pack of the user's meetings from yesterday to +7 days with their rosters (name, category, role in the department; no phone numbers), refreshed every minute. Registers opened from further back are kept too. A meeting the server no longer lists inside that window, or older than 30 days, is dropped unless it has unsent marks.
+- Marks go out through the same outbox and `POST /sync` (kind `meeting_mark`).
+- One register page serves every meeting (`/meetings/register?id=…`), so the service worker's single cached copy opens any register offline. Offline, the app opens `/gate` and `/meetings` only.
+- Everything is wiped on logout or when another user signs in, as in ADR-035.
+

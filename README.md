@@ -20,7 +20,7 @@ make check          # lint, typecheck, tests, build (same as CI)
 ```bash
 cd apps/api && uv run flask --app wsgi seed-demo
 ```
-It also adds four past Sundays of attendance so the gate shows visit counts. Every demo account's password is `Demo-pass-2026`. The demo data refuses to load in production.
+It also adds four past Sundays of attendance so the gate shows visit counts, and weekly meetings for the two demo leaders with two past registers. Every demo account's password is `Demo-pass-2026`. The demo data refuses to load in production.
 
 | Role | Log in with |
 |---|---|

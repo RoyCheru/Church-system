@@ -108,9 +108,9 @@ erDiagram
 ### Department meetings
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `meeting_schedules` | 5 | department_id, title, type, weekday, time, venue, active. |
-| `meetings` | 5 | department_id, schedule_id, title, type (practice/fellowship/meeting/prayer/other), starts_at, venue, status (open/locked), created_by, locked_at, timestamps, deleted_at. Unique (schedule_id, starts_at). |
-| `meeting_attendance` | 5 | id (client UUID), meeting_id, member_id, status (present/late/absent), absence_reason (sick/travel/work/family/no_reason/other), note, is_guest, marked_by, marked_at. **Unique (meeting_id, member_id)**. CHECK absence_reason required when absent. |
+| `meeting_schedules` | 5 | department_id, title, type, weekday (0 = Monday), time (Nairobi), venue, active, created_by, deleted_at. |
+| `meetings` | 5 | department_id, schedule_id, title, type (practice/fellowship/meeting/prayer/other), starts_at, venue, status (open/locked; stamped by a job, the lock itself is computed, ADR-038), created_by, locked_at, timestamps, deleted_at. Unique (schedule_id, starts_at); a retired meeting is detached from its schedule. Index (department_id, starts_at). |
+| `meeting_attendance` | 5 | id (client UUID), meeting_id, member_id, status (present/late/absent), absence_reason (sick/travel/work/family/no_reason/other), note, is_guest, marked_by, marked_at, synced_at (never deleted, ADR-022). **Unique (meeting_id, member_id)**: upserted, the later `marked_at` wins (ADR-039). CHECK absence_reason present exactly when absent; CHECK a note when the reason is `other`. Index (member_id). |
 
 ### Follow-up
 | Table | Ph | Columns / notes |
