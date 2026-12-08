@@ -145,15 +145,21 @@ Scope: `meetings.manage` changes schedules and meetings; `meetings.take_register
 | GET | `/meetings/{id}/guest-search?q=`: church-wide by name; id, name, category, location, status only (Q-22) | take_register or manage |
 | POST | `/sync` item `meeting_mark` `{id, meeting_id, member_id, status, absence_reason, note, marked_at}` → `ok` / `duplicate` (+ `mark`, the stored one) / `rejected` + reason (ADR-039) | take_register or manage for that department |
 
-## Dashboard, events, reports, attendance (Phase 6)
+## Dashboard, events, reports, attendance (Phase 6) ✅
+Figures follow ADR-041. A department outside the caller's scope is a 404.
+
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/dashboard?department_id=` | `dashboard.church` or `dashboard.department` — server returns only allowed widgets |
-| GET/POST | `/events` · GET/PATCH/DELETE `/events/{id}` | read: authenticated (scoped); write: `events.manage` |
-| POST | `/events/{id}/reminder` | `events.manage` + `messages.send` |
-| GET | `/reports/attendance?month=&department_id=` | `reports.church` / `reports.department` (scoped) |
-| GET | `/reports/attendance/export?format=pdf\|xlsx` | `reports.export` 🔍 |
-| GET | `/members/{id}/attendance` · `/members/{id}/attendance.pdf` | `members.view` (scoped) |
+| GET | `/dashboard?department_id=` → `{scope, viewing, switcher, month, widgets: [{key, kind, data}]}`: only the widgets the user may see (ADR-042). Default: church view, or the first department led | `dashboard.church` (church) / `dashboard.department` (scoped); others 403 |
+| GET | `/events?from=&to=` (at most 100 days): whole-church events plus the caller's departments', with `audience`, `reminder`, `can_manage`; `can_add`, `departments` for the form | `dashboard.*` or `events.manage` |
+| POST | `/events` `{title, department_id \| null, date, time, end_time?, venue?, description?}` (an end before the start = next day) | `events.manage` for that department; church scope for whole-church (ADR-043) |
+| GET · PATCH · DELETE | `/events/{id}` (DELETE = soft delete) | read as the list; change as POST |
+| POST · DELETE | `/events/{id}/reminder` `{send_at?}`: records or cancels a scheduled reminder to the audience (R-32); 422 after the start; 409 once sent | as POST |
+| GET | `/reports/options` → `{church, departments, can_export_church}` | `reports.church` or `reports.department` |
+| GET | `/reports/monthly?month=YYYY-MM&department_id=`: KPIs, Sundays, by department or by member, absence reasons, top attenders, frequent absentees, visitors, per-service counts, `can_export` | church: `reports.church` at church scope (else 403); department: `reports.church` or `reports.department` for it |
+| GET | `/reports/monthly.pdf` · `/reports/monthly.xlsx` (same parameters; audited) | as above + `reports.export` for the same scope |
+| GET | `/members/{id}/attendance`: Sunday rate this year, last 12 Sundays, meetings per department and absences (12 months), `can_export` | `members.view` for the member |
+| GET | `/members/{id}/attendance.pdf` (audited) | + `reports.export` for the member |
 
 ## Follow-ups & visitors (Phase 7)
 | Method | Path | Permission |

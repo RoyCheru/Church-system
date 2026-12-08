@@ -142,7 +142,7 @@ erDiagram
 ### Events & forms
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `events` | 6 | title, department_id (null = whole church), starts_at, ends_at, venue, description, reminder rules jsonb, reminder_message_id, timestamps, deleted_at. |
+| `events` | 6 | title, department_id (null = whole church, RESTRICT), starts_at, ends_at (CHECK after start), venue, description, reminder_status (none/scheduled/sent), reminder_scheduled_for (CHECK set unless none), reminder_requested_by, reminder_sent_at, created_by, timestamps, deleted_at. Indexes (starts_at), (department_id). Phase 8 adds the link to its message. |
 | `forms` | 10 | title, description, kind (general/contact_update), public_slug (unique), closes_at, created_by, deleted_at. |
 | `form_fields` | 10 | form_id, label, type (short_text/phone/choice/date/number/rating), options jsonb, required, position. |
 | `form_responses` | 10 | form_id, submitted_at, matched_member_id, review_status (pending/approved/rejected/converted), reviewed_by, ip_hash. |

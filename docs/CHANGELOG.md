@@ -4,6 +4,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 6 (2026-12-08)
+- **Dashboard by role (ADR-042):** the server sends only the cards a user may see.
+  - Bishop and Secretary see the whole church: members by category, last Sunday, attendance rate and trend, new visitors, six months of attendance, last Sunday's mix, who needs follow-up, consent pending and upcoming events. The Bishop alone also sees the collections card, empty until Finance.
+  - Leaders see their team, with meeting attendance, who joined lately, the church average and their own attendance. Leaders of several departments get a "Viewing" switcher.
+  - Ushers still go straight to the gate.
+- **Attendance figures (ADR-041):** one set of rules for the dashboard, reports and profiles. Groups under 10 people show "3 of 4".
+- **Needs follow-up before Phase 7 (R-30):** members absent 3 Sundays in a row and visitors who have not come back, worked out from attendance and the settings.
+- **Events:**
+  - A month calendar with dots and an upcoming list, for the whole church or a department.
+  - Leaders add their own departments' events (R-33, ADR-043).
+  - "Send reminder" schedules a reminder to the audience ("Elders (14)"); sending comes with messaging (R-32).
+- **Monthly report:** for the whole church or one department.
+  - KPIs against last month and each Sunday against last month's average.
+  - Departments below the church average in orange, or each member for a department.
+  - Absence reasons, visitors, top attenders, frequent absentees and per-service counts.
+  - **PDF and Excel** exports (ReportLab, openpyxl), and Share through the phone's share sheet.
+- **Member Attendance tab:** Sunday rate this year, the last 12 Sundays, meetings per department, absences with reasons, and a PDF.
+- **Database:** migration 0007 (`events`; leader roles gain `events.manage`).
+- **Seed:** demo members dated from 1 January, and four upcoming events.
+- **Tests:**
+  - 306 pytest: exact widgets per role, the figures on fixed data, rules from settings, the switcher and scope, events, reports and exports that open, the export permission, dashboard speed on 600 people and 26 Sundays, and the permission matrix.
+  - 89 Vitest.
+  - Playwright on desktop and Pixel 7 for the dashboard per role, events with reminders, report downloads and the Attendance tab.
+
+### Changed — Phase 6
+- The web app uses recharts for charts, as the v0 reference does.
+
 ### Added — Phase 5 (2026-12-07)
 - **Meeting schedules:** weekly meetings per department (title, type, day, time, venue), created two weeks ahead by a job and when the list opens; pausing, moving or removing a schedule changes only future meetings nobody has marked. One-off meetings too.
 - **Registers:** Present / Late / Absent per person, absence reasons (Sick, Travel, Work, Family, No reason given, Other + note), "Mark all present", guests from anywhere in the church (name, category and location only), roles in the department shown under each name, the meeting in the header (ADR-015).

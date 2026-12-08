@@ -359,3 +359,32 @@ Touched members are kept, and the undo result names them. Fields filled in on ex
 - One register page serves every meeting (`/meetings/register?id=…`), so the service worker's single cached copy opens any register offline. Offline, the app opens `/gate` and `/meetings` only.
 - Everything is wiped on logout or when another user signs in, as in ADR-035.
 
+## ADR-041 — Attendance figures
+**Date:** 2026-12-08 · **Status:** proposed (Phase 6)
+
+**Decision.** One module (`app/reports/metrics.py`) computes every attendance figure the app shows: dashboard, reports and the member profile.
+- **Sunday:** a Nairobi Sunday, on or before today, with at least one service. Services on other days count only in the per-service list.
+- **Present:** a live (not voided) check-in at any service that date (the `sunday_presence` view, ADR-013). Headcounts ("Last Sunday 286") count everyone present: members, visitors and inactive people.
+- **Members:** status `member`, not anonymised, not a placeholder. A member counts on a Sunday from `became_member_at`, or else `created_at`. Demo data dates its members from 1 January.
+- **Attendance rate** for a month: the average over its Sundays of *members present ÷ members that Sunday*. The trend is this month minus last month, in points. Before a month's first Sunday, the dashboard reports the previous month. Visitors are not in the rate (Q-23).
+- **Department figures:** the same, for the department and its sub-teams (current members and leaders).
+- **Meeting attendance:** Present or Late ÷ all marks on registers in the period.
+- **New visitors:** by `first_visit_date`. A visitor "needs follow-up" when `visitor_missed_sundays` Sundays have passed since their last visit (R-30).
+- **Rounding:** halves round up (62.5 % → 63 %). Groups under 10 people also show counts ("3 of 4").
+
+## ADR-042 — Dashboard widget registry; PDF with ReportLab
+**Date:** 2026-12-08 · **Status:** proposed (Phase 6)
+
+**Decision.** `GET /dashboard` builds widgets from a registry. Each entry names its scopes (church, department) and the permissions it needs in the scope being viewed. The server returns only what the user may see, and the web renders what comes back. API tests fix the exact list per role.
+
+Report PDFs use **ReportLab**, which is pure Python, so Render needs no system libraries; charts are drawn as simple bars. Excel uses openpyxl. Exports are audited with ids and the month only.
+
+"Share" uses the phone's share sheet with the file and falls back to a download; reports are never published as links.
+
+## ADR-043 — Leaders manage their departments' events
+**Date:** 2026-12-08 · **Status:** proposed (Phase 6, R-33)
+
+**Decision.** The Department Leader and Assistant roles hold `events.manage`, scoped to their departments like their other permissions. A whole-church event needs the permission at church scope (Secretary, Bishop). Migration 0007 adds the key to existing leader system roles; `sync-permissions` never edits an existing role.
+
+Everyone with a dashboard sees whole-church events and their departments' events. "Send reminder" records a scheduled reminder (R-32); messaging (Phase 8) sends it and will decide whether sending also needs `messages.send`.
+

@@ -1,6 +1,6 @@
 # Phase 6: Role-based dashboard, events, reports, member attendance
 
-Status: in progress · Started 2026-12-08
+Status: awaiting owner review · Started 2026-12-08 · Built 2026-12-08
 
 ## Goal
 Each person opens the app and sees the figures they are allowed to see, and only those. The Bishop and Secretary see the whole church; a department leader sees their team (with a switcher if they lead several) beside a single church-wide benchmark; an usher goes straight to the gate. The church keeps an events calendar. Leaders and the office produce a monthly attendance report for the church or one department and export it as PDF or Excel. A member's profile gains its Attendance tab.
@@ -110,3 +110,41 @@ Decided by the owner on 2026-12-08:
 - Bishop, Secretary, department leader and usher each get exactly the widgets in brief §6.7 (API tests assert the payload per role).
 - The PDF and Excel exports open correctly; a department leader cannot export another department.
 - `make check` green; migrations from an empty database; docs and CHANGELOG updated.
+
+## Outcome
+All exit criteria are met:
+- **Exact widgets per role:** pytest asserts the full list in order.
+  - Bishop: church cards plus finance.
+  - Secretary: church cards, no finance.
+  - Department leader and assistant: the department cards.
+  - The Bishop viewing one department: the department cards plus the gate card.
+  - Usher, super admin and treasurer: 403.
+  - Playwright checks the same on screen for each role, on desktop and Pixel 7.
+- **Exports open:** in pytest, openpyxl reads the workbook back (sheet names, KPIs, Sunday counts), and pypdf reads the church name, scope, month and members from the PDF. In Playwright, the downloaded PDF starts with `%PDF` and the Excel file is a valid zip.
+- **A leader cannot export another department:** 404, and 403 for the whole church (pytest, PDF and Excel).
+- **Figures:** tested on fixed data:
+  - two services on one Sunday;
+  - voided check-ins;
+  - visitors in headcounts but not in the rate;
+  - a member joining mid-month;
+  - sub-teams in department figures;
+  - an empty month;
+  - the month before its first Sunday;
+  - follow-up thresholds changed in settings.
+- **Speed:** with 600 people and 26 Sundays, a warm dashboard request takes under 800 ms (pytest).
+- **Checks:** `make check` is green; migrations run up, down and up again on an empty database; `alembic check` reports no drift.
+- **Test counts:** 306 pytest, 89 Vitest, and 8 new Playwright tests (4 per device).
+
+### Deviations from the plan
+- **Report paths:** `/reports/monthly` (plus `.pdf` and `.xlsx`) and `/reports/options`, instead of the `/reports/attendance` placeholders in API.md.
+- **Reminders need `events.manage` only:** the API.md placeholder also required `messages.send`, but leaders schedule reminders for their own departments (R-33) and hold no messaging permission. Phase 8 decides what sending needs.
+- **Consent pending** is a church-scope card for holders of `members.view`, as in PRD 5.8. It is not in the mockup; on desktop the church row becomes five cards.
+- **Follow-up cards:** they show up to five people, with "and N more" instead of "View all", because the follow-up screen comes in Phase 7. People without a phone number on file get "Open" (their profile) instead of the call button.
+- **The demo seed** now dates demo members from 1 January; otherwise they would count only from the day the seed ran, after the seeded Sundays.
+
+### Notes for review
+- **Q-23 is still open:** the rate counts members only (visitors count in "present").
+- **Dev database:** services named "Test 12345" on 6 December come from earlier browser test runs, and they inflate "Services counted" for December in the dev report. Reseeding a fresh database removes them.
+- **Dev console warning:** in development, Next.js logs "Could not validate … instant navigation" on every page, including older ones such as /members. It comes from the framework's dev checks, not from this phase, and production builds are unaffected.
+- **Browser suite:** only the new dashboard tests were run. They sign in once per role because the API allows 10 logins a minute.
+
