@@ -1,6 +1,6 @@
 # Phase 5: Department meetings and registers (offline)
 
-Status: awaiting owner review · Started 2026-12-07 · Built 2026-12-07
+Status: approved 2026-12-08 · Started 2026-12-07 · Built 2026-12-07
 
 ## Goal
 A department leader sets up "Worship practice, every Saturday 16:00" once, and each practice appears on its own. At the practice they open the register, mark each person Present, Late or Absent (with a reason), add guests, and save, with or without a signal. The register can be changed for 48 hours (setting); after that it is locked, and only someone with `meetings.manage` can change it, with a note, and the change is audited.
@@ -82,7 +82,7 @@ All exit criteria are met:
 - **Locked-register 403 in the browser:** no default role can take registers without managing meetings, so that case is tested in pytest with a custom role.
 
 ### Notes for review
-- **Q-21** (sub-teams on the register) and **Q-22** (church-wide guest search with minimal fields) are built on their working assumptions.
+- **Q-21** (sub-teams on the register) and **Q-22** (church-wide guest search with minimal fields) resolved with the approval, as built (R-28, R-29).
 - **Possible logout on reload (older, Phase 1 behaviour):** while testing, a reload that happened during a token refresh once logged the leader out. The server had rotated the refresh token, but the browser dropped the new cookie as the page unloaded, so the old one was refused. It is rare and was not changed here; a short grace period for the just-rotated token would fix it. Your call whether to do that now.
 - **Full browser suite not re-run:** the full Playwright run was stopped at the owner's request. The 6 meetings tests pass. The gate tests last passed in Phase 4 and were not re-run after this phase changed the service worker and offline session. The 4 older members tests still expect the original department names ("Praise & Worship", "Choir").
 - **Port 3000 was in use** by another project's dev server while testing, so the app ran on 3100 with `APP_ORIGIN=http://localhost:3100` for the API. Nothing in the repository changed for that.
