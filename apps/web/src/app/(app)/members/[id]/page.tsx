@@ -11,6 +11,7 @@ import { FormError } from "@/components/church/form";
 import { RequireNav } from "@/components/church/guard";
 import { SectionCard } from "@/components/church/section-card";
 import { HeroSkeleton, SectionCardSkeleton } from "@/components/church/skeletons";
+import { AttendanceTab } from "@/components/members/attendance-tab";
 import { FamilyCard } from "@/components/members/family-card";
 import { CategoryBadge } from "@/components/members/member-bits";
 import { PastoralNotes } from "@/components/members/pastoral-notes";
@@ -277,7 +278,9 @@ export default function MemberProfilePage() {
           </div>
           <div role="tabpanel" aria-label={tab}>
             {tab === "details" && <Details m={member.data} />}
-            {tab === "attendance" && <ComingSoon what="Attendance history" phase={6} />}
+            {tab === "attendance" && (
+              <AttendanceTab memberId={member.data.id} name={member.data.full_name} />
+            )}
             {tab === "giving" && <ComingSoon what="Giving history" phase={9} />}
           </div>
         </div>

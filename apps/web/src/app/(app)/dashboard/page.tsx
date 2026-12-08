@@ -1,68 +1,114 @@
 "use client";
 
-import { ClipboardCheck, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useId } from "react";
 
-import { ComingSoon } from "@/components/church/coming-soon";
+import { FormError } from "@/components/church/form";
 import { RequireNav } from "@/components/church/guard";
+import { SectionCardSkeleton } from "@/components/church/skeletons";
+import { DashboardWidgets } from "@/components/dashboard/widgets";
+import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { hasAny } from "@/lib/auth/permissions";
-import { useChurchSettings } from "@/lib/queries";
+import { monthName } from "@/lib/dashboard/format";
+import { useDashboard } from "@/lib/dashboard/queries";
+import type { Dashboard } from "@/lib/dashboard/types";
 import { firstName, greeting } from "@/lib/text";
 
-function nextServiceLabel(times: { weekday: string; time: string; title: string }[] | undefined) {
-  const first = times?.[0];
-  if (!first) return null;
-  const [h = "0", m = "00"] = first.time.split(":");
-  const hour = Number(h);
-  const label = `${hour % 12 || 12}:${m} ${hour < 12 ? "am" : "pm"}`;
-  const day = first.weekday.charAt(0).toUpperCase() + first.weekday.slice(1);
-  return `${first.title} · ${day}s ${label}`;
+function Switcher({ data }: { data: Dashboard }) {
+  const id = useId();
+  const router = useRouter();
+  const pathname = usePathname();
+  if (data.switcher.length < 2) return null;
+  const value = data.viewing?.id ?? "";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor={id} className="text-muted-foreground text-base">
+        Viewing:
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => {
+          const next = e.target.value;
+          router.replace(next ? `${pathname}?department=${next}` : pathname);
+        }}
+        className="border-border bg-surface text-foreground focus-visible:border-primary min-h-12 rounded-xl border-2 px-4 text-base font-bold"
+      >
+        {data.switcher.map((o) => (
+          <option key={o.id ?? "church"} value={o.id ?? ""}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 }
 
-export default function DashboardPage() {
-  const { me } = useAuth();
-  const { data: settings } = useChurchSettings();
-  const next = nextServiceLabel(settings?.service_times);
+function Skeleton() {
   return (
-    <RequireNav nav="dashboard">
-      <div className="flex flex-col gap-5 lg:gap-6">
+    <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading the dashboard">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="bg-muted h-32 animate-pulse rounded-2xl" />
+        ))}
+      </div>
+      <SectionCardSkeleton rows={4} />
+    </div>
+  );
+}
+
+function DashboardBody() {
+  const { me } = useAuth();
+  const department = useSearchParams().get("department");
+  const q = useDashboard(department);
+  const data = q.data;
+  const now = new Date().toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Nairobi",
+  });
+  return (
+    <div className="flex flex-col gap-5 lg:gap-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-foreground font-serif text-3xl leading-tight font-bold text-balance lg:text-4xl">
             {greeting()}, {firstName(me?.user.display_name ?? "")}
           </h1>
-          {next && <p className="text-muted-foreground text-lg">Next service · {next}</p>}
+          <p className="text-muted-foreground text-lg">
+            {now}
+            {data && ` · figures for ${monthName(data.month)}`}
+          </p>
         </div>
-
-        {hasAny(me, ["attendance.gate"]) && (
-          <section
-            aria-labelledby="check-in-heading"
-            className="bg-primary text-primary-foreground flex flex-col gap-5 rounded-2xl p-5 shadow-md lg:flex-row lg:items-center lg:justify-between lg:p-7"
-          >
-            <div className="flex flex-col gap-2">
-              <p className="text-accent text-sm font-bold tracking-[0.16em] uppercase">
-                Sunday check-in
-              </p>
-              <h2 id="check-in-heading" className="text-2xl leading-tight font-bold lg:text-3xl">
-                Gate register
-              </h2>
-              <p className="text-on-primary-muted flex items-center gap-1 text-base">
-                <WifiOff className="size-4" aria-hidden="true" />
-                works offline
-              </p>
-            </div>
-            <Link
-              href="/gate"
-              className="bg-accent text-accent-foreground flex min-h-14 w-full items-center justify-center gap-3 rounded-xl px-6 text-lg font-bold shadow-sm hover:brightness-95 lg:w-auto lg:min-w-72"
-            >
-              <ClipboardCheck className="size-6" strokeWidth={2.5} aria-hidden="true" />
-              Start Gate Register
-            </Link>
-          </section>
-        )}
-
-        <ComingSoon what="dashboard figures" phase={6} />
+        {data && <Switcher data={data} />}
       </div>
+      {data?.scope === "department" && data.viewing && data.switcher.length < 2 && (
+        <p className="text-foreground text-lg font-bold">{data.viewing.name}</p>
+      )}
+      {q.error ? (
+        <FormError
+          message={
+            q.error instanceof ApiError ? q.error.message : "The dashboard could not be loaded."
+          }
+        />
+      ) : data ? (
+        <div aria-busy={q.isFetching} className={q.isPlaceholderData ? "opacity-60" : undefined}>
+          <DashboardWidgets widgets={data.widgets} scope={data.scope} />
+        </div>
+      ) : (
+        <Skeleton />
+      )}
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <RequireNav nav="dashboard">
+      <Suspense fallback={<Skeleton />}>
+        <DashboardBody />
+      </Suspense>
     </RequireNav>
   );
 }

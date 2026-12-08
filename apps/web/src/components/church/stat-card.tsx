@@ -35,7 +35,11 @@ export function StatCard({ stat }: { stat: Stat }) {
         <p
           className={cn(
             "flex items-center gap-1 text-sm leading-snug",
-            stat.tone === "success" ? "text-success font-bold" : "text-muted-foreground",
+            stat.tone === "success"
+              ? "text-success font-bold"
+              : stat.tone === "warning"
+                ? "text-warning font-bold"
+                : "text-muted-foreground",
           )}
         >
           {stat.trend && (

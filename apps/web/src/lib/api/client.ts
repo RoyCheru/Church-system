@@ -136,23 +136,60 @@ export async function api<T>(path: string, options: Options = {}, retried = fals
   return (await res.json()) as T;
 }
 
-/** Download an authenticated file (e.g. a member's data export) and save it. */
-export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+/** Fetch an authenticated file (an export) with its file name. */
+export async function apiFile(path: string, fallbackName: string): Promise<File> {
   const send = () =>
     fetch(`${API_URL}${path}`, {
       headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
     });
-  let res = await send();
-  if (res.status === 401 && (await refreshAccessToken())) res = await send();
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 401 && (await refreshAccessToken())) res = await send();
+  } catch {
+    throw new ApiError(0, "network_error", "No connection to the server. Check your internet.");
+  }
   if (!res.ok) throw await toApiError(res);
   const disposition = res.headers.get("Content-Disposition") ?? "";
   const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(await res.blob());
+  const blob = await res.blob();
+  return new File([blob], name, { type: blob.type });
+}
+
+/** Save a file the browser already holds. */
+export function saveFile(file: File): void {
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
-  a.download = name;
+  a.download = file.name;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Download an authenticated file (e.g. a member's data export) and save it. */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  saveFile(await apiFile(path, fallbackName));
+}
+
+/**
+ * Share a file through the phone's share sheet (WhatsApp, email…); download it where sharing
+ * files is not supported. Returns how it went. Nothing is published as a link.
+ */
+export async function shareFile(
+  file: File,
+  title: string,
+): Promise<"shared" | "saved" | "cancelled"> {
+  const nav = typeof navigator !== "undefined" ? navigator : undefined;
+  if (nav?.canShare?.({ files: [file] }) && nav.share) {
+    try {
+      await nav.share({ files: [file], title });
+      return "shared";
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
+    }
+  }
+  saveFile(file);
+  return "saved";
 }
 
 export async function logoutRequest(): Promise<void> {
