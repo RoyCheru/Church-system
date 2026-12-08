@@ -1,6 +1,6 @@
 # Phase 6: Role-based dashboard, events, reports, member attendance
 
-Status: awaiting owner review · Started 2026-12-08 · Built 2026-12-08
+Status: approved 2026-12-08 · Started 2026-12-08 · Built 2026-12-08
 
 ## Goal
 Each person opens the app and sees the figures they are allowed to see, and only those. The Bishop and Secretary see the whole church; a department leader sees their team (with a switcher if they lead several) beside a single church-wide benchmark; an usher goes straight to the gate. The church keeps an events calendar. Leaders and the office produce a monthly attendance report for the church or one department and export it as PDF or Excel. A member's profile gains its Attendance tab.
@@ -143,7 +143,7 @@ All exit criteria are met:
 - **The demo seed** now dates demo members from 1 January; otherwise they would count only from the day the seed ran, after the seeded Sundays.
 
 ### Notes for review
-- **Q-23 is still open:** the rate counts members only (visitors count in "present").
+- **Q-23** resolved with the approval, as built (R-34): the rate counts members only; visitors count in "present".
 - **Dev database:** services named "Test 12345" on 6 December come from earlier browser test runs, and they inflate "Services counted" for December in the dev report. Reseeding a fresh database removes them.
 - **Dev console warning:** in development, Next.js logs "Could not validate … instant navigation" on every page, including older ones such as /members. It comes from the framework's dev checks, not from this phase, and production builds are unaffected.
 - **Browser suite:** only the new dashboard tests were run. They sign in once per role because the API allows 10 logins a minute.

@@ -360,7 +360,7 @@ Touched members are kept, and the undo result names them. Fields filled in on ex
 - Everything is wiped on logout or when another user signs in, as in ADR-035.
 
 ## ADR-041 — Attendance figures
-**Date:** 2026-12-08 · **Status:** proposed (Phase 6)
+**Date:** 2026-12-08 · **Status:** accepted (Phase 6, approved 2026-12-08)
 
 **Decision.** One module (`app/reports/metrics.py`) computes every attendance figure the app shows: dashboard, reports and the member profile.
 - **Sunday:** a Nairobi Sunday, on or before today, with at least one service. Services on other days count only in the per-service list.
@@ -373,7 +373,7 @@ Touched members are kept, and the undo result names them. Fields filled in on ex
 - **Rounding:** halves round up (62.5 % → 63 %). Groups under 10 people also show counts ("3 of 4").
 
 ## ADR-042 — Dashboard widget registry; PDF with ReportLab
-**Date:** 2026-12-08 · **Status:** proposed (Phase 6)
+**Date:** 2026-12-08 · **Status:** accepted (Phase 6, approved 2026-12-08)
 
 **Decision.** `GET /dashboard` builds widgets from a registry. Each entry names its scopes (church, department) and the permissions it needs in the scope being viewed. The server returns only what the user may see, and the web renders what comes back. API tests fix the exact list per role.
 
@@ -382,7 +382,7 @@ Report PDFs use **ReportLab**, which is pure Python, so Render needs no system l
 "Share" uses the phone's share sheet with the file and falls back to a download; reports are never published as links.
 
 ## ADR-043 — Leaders manage their departments' events
-**Date:** 2026-12-08 · **Status:** proposed (Phase 6, R-33)
+**Date:** 2026-12-08 · **Status:** accepted (Phase 6, R-33, approved 2026-12-08)
 
 **Decision.** The Department Leader and Assistant roles hold `events.manage`, scoped to their departments like their other permissions. A whole-church event needs the permission at church scope (Secretary, Bishop). Migration 0007 adds the key to existing leader system roles; `sync-permissions` never edits an existing role.
 

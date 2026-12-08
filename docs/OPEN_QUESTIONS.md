@@ -9,7 +9,6 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | Q-02 | Which domain will be bought, and who manages DNS? | Netlify proxy mode for demos until then (ADR-005). | Phase 11 (ideally earlier for staging) |
 | Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
-| Q-23 | The attendance rate counts **members only** (status member): visitors count in "present" headcounts but not in the rate. Is that how the Bishop reads "68%"? | Yes: rate = members present ÷ members, averaged over the month's Sundays (ADR-041). | Phase 6 |
 
 ## Resolved
 
@@ -48,3 +47,4 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-31 | Finance card before Phase 9 | Decided 2026-12-08: shown empty to `finance.view_totals` holders until collections exist. | Phase 6 plan |
 | R-32 | Event reminders before Phase 8 | Decided 2026-12-08: recorded as scheduled with audience and time; Phase 8 sends them. | Phase 6 plan |
 | R-33 | Who adds events | Decided 2026-12-08: Secretary and Bishop church-wide; department leaders and assistants for their own departments (`events.manage`, scoped). | ADR-043 |
+| R-34 | Q-23 Attendance rate counts members only | Accepted with Phase 6: members present ÷ members, averaged over the month's Sundays; visitors count in headcounts, not the rate. | ADR-041 |
