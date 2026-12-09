@@ -4,6 +4,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 10 (2026-12-09)
+- **Forms screen**, as the mockup:
+  - the list with responses, close date, Open/Closed and how many are waiting for review;
+  - **New form** (contact update, or other);
+  - **Builder:** questions with Required/Optional; tap one to edit, move up/down or remove; add short text, phone, choice, date, number or rating questions; a question can fill in a member detail;
+  - **Responses:** matched by phone, review panel, Excel export;
+  - **Share:** link, copy, QR code, close date, Close now/Reopen, delete.
+- **Public form** at `/f/{link}`: no login, large inputs, a thank-you screen and a closed screen; protected by a honeypot and a per-IP rate limit.
+- **Review before any change (AC1, ADR-049):** a contact update lists each change as "old → new", all ticked. The Secretary unticks anything wrong and approves the rest. Every applied change is audited.
+- **Shared family phones:** the Secretary chooses who answered.
+- **Not on the list (AC2):** "Add as a new member", with the name, phone, location and more filled in from the answers and a duplicate-name check.
+- **SMS consent (R-48):** contact forms always ask; Yes records consent (by form), No opts the person out.
+- **Department interest (R-46):** notifies that department's leaders, who decide; nobody is added automatically.
+- **Member profile:** a "Form answers" card for those who manage forms.
+- **Removing a member** also deletes their form answers.
+- **Database:** migration 0012 (`forms`, `form_fields`, `form_responses`, `form_answers`).
+- **Settings:** `FORM_RATE_LIMIT`.
+- **Dependency:** `segno` (QR codes, pure Python).
+- **Seed:** a contact-update form with answers to review, the youth camp registration and a closed feedback form.
+
+### Fixed
+- The rate-limit test left the shared limiter switched on for the tests after it; it now switches it off again.
+
 ### Added — Phase 9 (2026-12-09)
 - **Finance screen**, as the mockup:
   - **Month card** (the Bishop): verified total, change vs last month, the bar and totals by type, the amount still awaiting verification, and previous months.

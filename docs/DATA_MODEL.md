@@ -144,10 +144,10 @@ erDiagram
 | Table | Ph | Columns / notes |
 |---|---|---|
 | `events` | 6 | title, department_id (null = whole church, RESTRICT), starts_at, ends_at (CHECK after start), venue, description, reminder_status (none/scheduled/sent), reminder_scheduled_for (CHECK set unless none), reminder_requested_by, reminder_sent_at, created_by, timestamps, deleted_at. Indexes (starts_at), (department_id). reminder_message_id (Phase 8). |
-| `forms` | 10 | title, description, kind (general/contact_update), public_slug (unique), closes_at, created_by, deleted_at. |
-| `form_fields` | 10 | form_id, label, type (short_text/phone/choice/date/number/rating), options jsonb, required, position. |
-| `form_responses` | 10 | form_id, submitted_at, matched_member_id, review_status (pending/approved/rejected/converted), reviewed_by, ip_hash. |
-| `form_answers` | 10 | response_id, field_id, value. |
+| `forms` | 10 | title, description, kind (general/contact_update), public_slug (unique), closes_on (Nairobi date; open until the end of it), closed_at (Close now), created_by, timestamps, deleted_at. |
+| `form_fields` | 10 | form_id, label, type (short_text/phone/choice/date/number/rating), options jsonb, required, position, maps_to (full_name/phone/location/gender/birth_year/date_of_birth/department/consent), system (the consent question), removed_at (answered questions are removed, not deleted). Partial unique index (form_id, maps_to) on live linked questions. |
+| `form_responses` | 10 | form_id, submitted_at, phone (E.164), matched_member_id, match_status (matched/several/none), review_status (pending/approved/rejected/converted/reviewed), reviewed_by, reviewed_at, review_note, applied jsonb (what approval changed), ip_hash (salted). Indexes (form_id, submitted_at), (matched_member_id), (phone). Anonymisation unlinks and clears them (ADR-032). |
+| `form_answers` | 10 | response_id (cascade), field_id, value (text). Unique (response_id, field_id). Deleted when the member is anonymised. |
 
 ## Rules expressed in the database
 | Rule | Enforcement |

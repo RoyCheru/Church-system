@@ -217,14 +217,23 @@ Every route needs a `finance.*` permission held at **church** scope (ADR-048). T
 
 Also: `GET /audit-logs` hides collection and giving entries from anyone without `finance.view_totals`. The dashboard `finance_month` card has the verified month total, change, by type and pending. `GET /members/{id}/export` includes `giving` only for `finance.view_individual` holders (ADR-019).
 
-## Forms (Phase 10)
+## Forms (Phase 10) ✅
+Staff routes need **church-scope** `forms.manage` (the Bishop and the Secretary). Reviewing answers (approve, reject, add as member) also needs church-scope `members.edit` (ADR-049).
+
 | Method | Path | Permission |
 |---|---|---|
-| GET/POST | `/forms` · GET/PATCH/DELETE `/forms/{id}` | `forms.manage` |
-| GET | `/forms/{id}/responses` · `/forms/{id}/responses.xlsx` | `forms.manage` |
-| POST | `/form-responses/{id}/approve` · `/reject` · `/convert-to-member` | `forms.manage` + `members.edit` |
-| GET | `/public/forms/{slug}` | public |
-| POST | `/public/forms/{slug}/responses` | public (rate-limited, honeypot) |
+| GET | `/forms` → forms with `responses`, `pending`, `open`, `closes_on`, `public_url` (open ones first) | `forms.manage` |
+| POST | `/forms` `{title, description?, kind: general\|contact_update, closes_on?}` → 201 with starter questions (contact update: name, phone, location linked + the SMS consent question, R-48) | `forms.manage` |
+| GET · PATCH · DELETE | `/forms/{id}`. PATCH `{title?, description?, closes_on?, open?, fields?}`: `fields` is the full ordered list `[{id?, label, type, options, required, maps_to?}]`. Each link (`maps_to`) once and of the right type; general forms link only name and phone; a contact form must keep a phone question; the consent question is kept, last. An answered question can't change type or link; left out, it is removed (answers kept). `open: false` = Close now; reopening clears a past close date. DELETE = soft delete | `forms.manage` |
+| GET | `/forms/{id}/qr.png`: QR code of the public link | `forms.manage` |
+| GET | `/forms/{id}/responses?status=&match=&page=` · `/form-responses/{id}?member_id=` → answers, `match_status` (matched/several/none), member, candidates (shared phone), `changes` (old → new, contact forms, pending), `suggested`, `review_status`, `can` | `forms.manage` |
+| GET | `/forms/{id}/responses.xlsx`: one row per answer, removed questions marked; audited | `forms.manage` |
+| POST | `/form-responses/{id}/approve` `{apply: [keys], member_id?, note?}`: only the listed changes are applied (R-47), audited as `member.updated` (source form); department interest notifies that department's leaders and adds nobody (R-46); consent Yes/No recorded (ADR-021). General forms: marks it reviewed. 422 `choose_member` for a shared phone, `not_matched` when nobody matched; 409 once reviewed | `forms.manage` + `members.edit` |
+| POST | `/form-responses/{id}/reject` `{note?}`: nothing changes | `forms.manage` + `members.edit` |
+| POST | `/form-responses/{id}/convert` `{full_name?, phone?, location?, gender?, age_group, status: visitor\|member, confirm_duplicate?}` → 201 `{response, member}`: a new member from the answers (source `form`, AC2). 409 `duplicate_member` with matches unless confirmed; `member` status needs `members.approve_membership` | `forms.manage` + `members.edit` |
+| GET | `/members/{id}/form-responses`: forms this person answered | `forms.manage` |
+| GET | `/public/forms/{slug}` → title, description, church name, open, questions (no links shown) | public |
+| POST | `/public/forms/{slug}/responses` `{answers: {field_id: value}, website}` → 201 `{ok}` whatever the match. Checked per type (Kenyan phone, choice, date, number, rating 1–5); 410 `form_closed`; `website` is a honeypot (answer dropped); `FORM_RATE_LIMIT` per IP; only a salted IP hash stored | public |
 
 ## Data & privacy (Phases 2, 11)
 | Method | Path | Permission |

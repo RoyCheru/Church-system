@@ -1,6 +1,6 @@
 # Phase 10: Forms
 
-Status: in progress · Started 2026-12-09
+Status: built, awaiting approval · Started 2026-12-09
 
 ## Goal
 The Secretary builds simple forms (contact update, youth camp registration, feedback) and shares them by link or QR code. People fill them in on their phones without logging in. Answers are matched to members by phone. A contact update changes a member's record only after the Secretary approves it, change by change. Someone not yet in the records can be added as a new member after review. Responses can be exported to Excel.
@@ -95,3 +95,24 @@ A contact update applies only after approval (test). An unmatched response can b
 
 ## Decisions to record
 ADR-049 (forms, matching and review); R-46 to R-48; ADR-021 note (consent via the form).
+
+## Outcome (2026-12-09)
+Built as planned, with these notes:
+- **Close date:** stored as a Nairobi date (`closes_on`); the form takes answers until the end of that day. "Close now" sets `closed_at`. Reopening clears a close date already past.
+- **General forms** may link name and phone too, so answers are matched and a newcomer can be added. Review there is simply "Mark reviewed".
+- **The builder** opens a question's editor when you tap it (move, remove, edit), which keeps the list as compact as the mockup. There is no drag and drop: up and down are easier on a phone.
+- **The public answer** always gets the same "thank you", whether or not the phone is known.
+- **Shared phones:** when several members share a phone (a family), the Secretary picks who answered before the changes show.
+
+Tests:
+- pytest `test_forms.py` (22), covering:
+  - AC1: nothing changes on submit; only ticked changes apply; audited; reject changes nothing;
+  - AC2: the new member gets source form and consent; the duplicate-name warning;
+  - matching one, several or none;
+  - the builder rules; the public form's checks, honeypot, close date and rate limit;
+  - department interest notifies, adds nobody; consent Yes and No;
+  - Excel, QR, anonymisation, delete;
+  - only forms managers; reviewing also needs `members.edit`.
+- The permission matrix has 13 new forms routes.
+- Vitest `lib/forms/format.test.ts`.
+- Playwright `e2e/forms.spec.ts` on desktop and Pixel 7: the Secretary makes a contact form; a visitor answers on the public link and is added as a member; their later update is approved change by change; the usher is kept out.
