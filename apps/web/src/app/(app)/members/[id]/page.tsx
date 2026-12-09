@@ -13,6 +13,7 @@ import { HeroSkeleton, SectionCardSkeleton } from "@/components/church/skeletons
 import { MemberFollowups } from "@/components/followups/member-followups";
 import { AttendanceTab } from "@/components/members/attendance-tab";
 import { FamilyCard } from "@/components/members/family-card";
+import { FormAnswers } from "@/components/members/form-answers";
 import { GivingTab } from "@/components/members/giving-tab";
 import { CategoryBadge } from "@/components/members/member-bits";
 import { PastoralNotes } from "@/components/members/pastoral-notes";
@@ -222,6 +223,7 @@ function Details({ m }: { m: MemberDetail }) {
 
       <FamilyCard member={m} />
       {m.can.view_notes && <PastoralNotes memberId={m.id} canEdit={m.can.edit_notes} />}
+      <FormAnswers memberId={m.id} />
       <PrivacyCard member={m} />
     </div>
   );
