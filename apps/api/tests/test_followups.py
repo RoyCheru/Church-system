@@ -27,6 +27,8 @@ from app.models import (
     Meeting,
     MeetingAttendance,
     Member,
+    Message,
+    MessageRecipient,
     Notification,
     User,
 )
@@ -500,7 +502,7 @@ def test_alert_recipients_from_settings() -> None:
 
 def test_monday_digest_once_a_week_from_8am() -> None:
     sec = make_user("secretary", with_member=False)
-    sec.member = make_member("Pastor Ruth Nyambura", "female")
+    sec.member = make_member("Pastor Ruth Nyambura", "female", phone="+254711999001")
     db.session.commit()
     scenario()
     run_rules()
@@ -525,6 +527,17 @@ def test_monday_digest_once_a_week_from_8am() -> None:
     assert found[-1].title == "Pastor Ruth, 3 visitors haven't come back for 2 or more Sundays."
     assert found[-1].body == (
         "3 visitors not returned · 2 members absent · 1 ready to become a member"
+    )
+    # R-35: the SMS version, once a week, through messaging (Phase 8).
+    sms = db.session.scalars(
+        select(MessageRecipient)
+        .join(Message, Message.id == MessageRecipient.message_id)
+        .where(Message.source == "auto:digest")
+        .order_by(Message.created_at)
+    ).all()
+    assert len(sms) == 2 and {r.phone for r in sms} == {"+254711999001"}
+    assert (sms[-1].text or "").startswith(
+        "Hello Ruth, 3 visitors haven't come back for 2 or more Sundays. 3 visitors not returned"
     )
 
 

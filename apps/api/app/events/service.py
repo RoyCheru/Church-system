@@ -99,6 +99,7 @@ def serialise(
             if e.reminder_scheduled_for
             else None,
             "sent_at": e.reminder_sent_at.isoformat() if e.reminder_sent_at else None,
+            "message_id": str(e.reminder_message_id) if e.reminder_message_id else None,
         },
         "can_manage": can_manage(user, e.department_id),
     }

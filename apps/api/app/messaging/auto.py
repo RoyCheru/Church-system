@@ -5,6 +5,7 @@ created once however many ticks run: one welcome per Sunday's first visitors, on
 message per day, one reminder per event, one "we missed you" per absence follow-up.
 """
 
+import uuid
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -17,7 +18,7 @@ from app.extensions import db
 from app.members.scope import members_in_departments
 from app.messaging import service as svc
 from app.messaging.text import first_name
-from app.models import Event, Followup, Member, Message, MessageTemplate
+from app.models import Event, Followup, Member, Message, MessageTemplate, User
 
 DEFAULT_TEXTS = {
     "welcome": (
@@ -253,6 +254,31 @@ def event_reminders(now: datetime) -> int:
         e.reminder_message_id = msg.id if msg else None
     db.session.commit()
     return made
+
+
+def digest_sms(user_ids: set[uuid.UUID], summary: str, now: datetime) -> bool:
+    """R-35: the Monday follow-up summary by SMS to the digest recipients (once a week)."""
+    if not _on("digest_sms") or not user_ids:
+        return False
+    year, week, _ = now.astimezone(NAIROBI).isocalendar()
+    key = f"digest:{year}-W{week:02d}"
+    if _exists(key):
+        return False
+    people = db.session.scalars(
+        select(Member).join(User, User.member_id == Member.id).where(User.id.in_(list(user_ids)))
+    ).all()
+    if not people:
+        return False
+    svc.create(
+        title="Monday follow-up summary",
+        body=f"Hello {{first_name}}, {summary} Open the app to follow up.",
+        audience={"kind": "auto", "label": "Follow-up alerts"},
+        planned=svc.plan(people),
+        user=None,
+        source="auto:digest",
+        auto_key=key,
+    )
+    return True
 
 
 def daily(now: datetime) -> dict[str, Any]:

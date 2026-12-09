@@ -28,6 +28,7 @@ DEFAULT_AUTO_MESSAGES: dict[str, Any] = {
     "child_birthday_sms": False,
     "we_missed_you_sms": False,
     "event_reminders": True,
+    "digest_sms": True,  # R-35: the Monday follow-up summary also by SMS
 }
 DEFAULT_RETENTION: dict[str, Any] = {
     "_status": "provisional — to confirm with the Bishop (ADR-024)",
@@ -91,7 +92,7 @@ def sync_permissions() -> dict[str, int]:
                 branch="Main Altar",
                 location="Banana Hill, Kiambu",
                 sms_sender_id="BHMAINALTAR",
-                sms_rate_cents=80,
+                sms_rate_cents=0,  # bundle rate, set in Settings (R-40)
                 service_times=[{"weekday": "sunday", "time": "09:00", "title": "Main service"}],
                 rules=DEFAULT_RULES,
                 auto_messages=DEFAULT_AUTO_MESSAGES,

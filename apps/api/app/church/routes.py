@@ -60,13 +60,14 @@ class Rules(BaseModel):
 
 
 class AutoMessages(BaseModel):
-    """Stored now; messaging sends them from Phase 8 (R-35)."""
+    """Sent by messaging (Phase 8, R-35)."""
 
     welcome_visitor_sms: bool | None = None
     birthday_sms: bool | None = None
     child_birthday_sms: bool | None = None
     we_missed_you_sms: bool | None = None
     event_reminders: bool | None = None
+    digest_sms: bool | None = None
 
 
 class AlertRecipients(BaseModel):

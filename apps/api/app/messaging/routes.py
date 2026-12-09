@@ -169,7 +169,11 @@ def messaging_status() -> dict[str, Any]:
     user = load_current_user()
     if not (can_church(user, "messages.send") or can_church(user, "settings.manage")):
         raise forbidden()
-    return svc.status(utcnow())
+    now = utcnow()
+    checked = svc.gateway_state().checked_at
+    if checked is None or now - checked > timedelta(minutes=2):
+        svc.refresh_health(now)  # don't wait for the next tick to show the phone's state
+    return svc.status(now)
 
 
 @bp.post("/messages")

@@ -174,4 +174,7 @@ def digest(now: datetime) -> int:
                 link=link(lead_kind),
             )
         )
+    from app.messaging.auto import digest_sms  # R-35: the SMS version, from Phase 8
+
+    digest_sms(users, f"{lead}. {body}.", now)
     return len(users)

@@ -88,7 +88,7 @@ class AndroidGateway:
         self.http = httpx2.Client(
             base_url=base_url.rstrip("/"),
             auth=(username, password),
-            timeout=15.0,
+            timeout=10.0,
             transport=transport,
         )
 
