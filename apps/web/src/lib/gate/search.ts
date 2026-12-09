@@ -6,6 +6,7 @@
  * offline (ADR-012, ADR-036). Longer numbers are checked on the server when online.
  */
 import { nameKey, type GatePerson, type LocalCheckin } from "@/lib/gate/db";
+import { ordinal } from "@/lib/text";
 
 export const RESULT_LIMIT = 50;
 
@@ -62,12 +63,7 @@ export function countCheckins(checkins: LocalCheckin[], people: Map<string, Gate
   return c;
 }
 
-/** "Visitor · 2nd visit", "Woman · Kanunga · …518". */
-export function ordinal(n: number): string {
-  const v = n % 100;
-  const suffix = v >= 11 && v <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
-  return `${n}${suffix}`;
-}
+export { ordinal };
 
 const CATEGORY_LABEL = { man: "Man", woman: "Woman", child: "Child" } as const;
 

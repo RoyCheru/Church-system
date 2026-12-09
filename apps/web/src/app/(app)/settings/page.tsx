@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/church/page-header";
 import { SectionCard } from "@/components/church/section-card";
 import { SectionCardSkeleton } from "@/components/church/skeletons";
 import { StatusBadge } from "@/components/church/status-badge";
+import { AutomaticRulesCard } from "@/components/settings/automatic-rules";
 import { BishopHandoverCard } from "@/components/settings/bishop-handover";
 import { DeletionRequestsCard } from "@/components/settings/deletion-requests";
 import { RoleBadge } from "@/components/settings/role-badge";
@@ -137,6 +138,7 @@ export default function SettingsPage() {
           </SectionCard>
         )}
 
+        <AutomaticRulesCard />
         <DeletionRequestsCard />
         <BishopHandoverCard />
         {roleAdmin && <RoleEditor />}

@@ -60,8 +60,10 @@ export type ChurchSettings = {
   sms_sender_id: string | null;
   sms_rate_cents: number;
   service_times: ServiceTime[];
-  rules: Record<string, number>;
+  rules: Record<string, number | boolean>;
   auto_messages: Record<string, boolean>;
+  /** ADR-023: user ids per alert type; empty or missing = everyone who manages follow-up. */
+  alert_recipients: Partial<Record<string, string[]>>;
   /** Photo-reading cost controls; empty means the defaults (10 per batch, 50 per day). */
   import_limits?: Partial<{ max_pages_per_batch: number; max_pages_per_day: number }>;
 };
@@ -102,6 +104,8 @@ export type MemberSummary = {
 export type MemberRef = { id: string; full_name: string; category: Category };
 
 export type MemberDetail = MemberSummary & {
+  /** Sundays present ("Visitor · 2nd visit"). */
+  visits: number;
   birth_year: number | null;
   date_of_birth: string | null;
   became_member_at: string | null;

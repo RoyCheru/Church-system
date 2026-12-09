@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.authz.core import CHURCH, can, scope_for
 from app.extensions import db
@@ -135,6 +135,16 @@ def _user_name(user_id: uuid.UUID | None) -> str | None:
     return u.display_name if u else None
 
 
+def visit_count(member_id: uuid.UUID) -> int:
+    """Sundays this person was present (live check-ins): "Visitor · 2nd visit" (PRD 6.2)."""
+    from app.reports.metrics import sunday_presence as sp  # local: reports import members
+
+    n = db.session.scalar(
+        select(func.count(func.distinct(sp.c.date))).where(sp.c.member_id == member_id)
+    )
+    return int(n or 0)
+
+
 def detail(user: User, member: Member) -> dict[str, Any]:
     depts = departments_by_member([member.id]).get(member.id, [])
     contacts = ContactPolicy(user)
@@ -181,6 +191,7 @@ def detail(user: User, member: Member) -> dict[str, Any]:
     dept_ids = {uuid.UUID(d["id"]) for d in depts}
     data.update(
         {
+            "visits": visit_count(member.id),
             "birth_year": member.birth_year,
             "date_of_birth": member.date_of_birth.isoformat() if member.date_of_birth else None,
             "became_member_at": member.became_member_at.isoformat()

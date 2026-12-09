@@ -27,13 +27,28 @@ export type EventItem = {
   can_manage: boolean;
 };
 
-export type AbsentItem = {
+/** An open follow-up on the dashboard (Phase 7). */
+export type FollowupItem = {
+  followup_id: string;
+  kind:
+    | "visitor_not_returned"
+    | "member_absent_sundays"
+    | "dept_meetings_missed"
+    | "membership_suggestion";
   member_id: string;
   full_name: string;
   location: string | null;
-  absent_sundays: number;
   department: string | null;
+  missed: number | null;
+  visits: number | null;
   phone: string | null;
+};
+
+export type FollowupsWidget = {
+  rule: number;
+  count: number;
+  by_kind: Partial<Record<FollowupItem["kind"], number>>;
+  items: FollowupItem[];
 };
 
 export type MonthBar = {
@@ -74,8 +89,8 @@ export type WidgetData = {
   };
   monthly_attendance: { months: MonthBar[] };
   last_sunday_breakdown: Counts & { date: string | null; small: boolean };
-  needs_followup: { rule: number; count: number; items: AbsentItem[]; source: string };
-  team_followups: { rule: number; count: number; items: AbsentItem[]; source: string };
+  needs_followup: FollowupsWidget;
+  team_followups: FollowupsWidget;
   joined_recently: {
     days: number;
     count: number;

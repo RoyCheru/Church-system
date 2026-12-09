@@ -19,7 +19,13 @@ import {
   trendText,
 } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
-import type { AbsentItem, EventItem, Widget, WidgetData } from "@/lib/dashboard/types";
+import type {
+  EventItem,
+  FollowupItem,
+  FollowupsWidget,
+  Widget,
+  WidgetData,
+} from "@/lib/dashboard/types";
 
 type W<K extends keyof WidgetData> = WidgetData[K];
 
@@ -95,6 +101,7 @@ function stat(w: Widget, scope: "church" | "department"): Stat | null {
         value: String(d.count),
         detail: `in ${monthName(d.month)} · ${d.need_followup} need follow-up`,
         tone: d.need_followup > 0 ? "warning" : "default",
+        href: d.need_followup > 0 ? "/visitors?filter=need" : "/visitors",
       };
     }
     case "church_benchmark":
@@ -179,15 +186,31 @@ function StartGate({ data }: { data: W<"start_gate"> }) {
   );
 }
 
-function FollowUpCard({ data, team }: { data: W<"needs_followup">; team: boolean }) {
+function followupSummary(byKind: FollowupsWidget["by_kind"]): string {
+  const parts = [
+    byKind.member_absent_sundays &&
+      plural(byKind.member_absent_sundays, "member absent", "members absent"),
+    byKind.visitor_not_returned &&
+      plural(byKind.visitor_not_returned, "visitor not back", "visitors not back"),
+    byKind.dept_meetings_missed &&
+      plural(byKind.dept_meetings_missed, "team absence", "team absences"),
+    byKind.membership_suggestion &&
+      plural(byKind.membership_suggestion, "ready to join", "ready to join"),
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+function FollowUpCard({ data, team }: { data: FollowupsWidget; team: boolean }) {
   const more = data.count - data.items.length;
   return (
     <SectionCard
       id={team ? "team-follow-up" : "follow-up"}
       title={team ? "Team follow-up" : "Needs follow-up"}
-      subtitle={`Absent ${data.rule} or more Sundays in a row`}
+      subtitle={data.count > 0 ? followupSummary(data.by_kind) : undefined}
       action={
-        data.count > 0 && <StatusBadge tone="warning">{plural(data.count, "member")}</StatusBadge>
+        data.count > 0 && (
+          <StatusBadge tone="warning">{plural(data.count, "person", "people")}</StatusBadge>
+        )
       }
     >
       {data.count === 0 ? (
@@ -195,31 +218,44 @@ function FollowUpCard({ data, team }: { data: W<"needs_followup">; team: boolean
           <HeartHandshake className="text-success size-8" aria-hidden="true" />
           <p className="text-foreground text-lg font-bold">Everyone is accounted for</p>
           <p className="text-muted-foreground text-base text-pretty">
-            No member has missed {data.rule} Sundays in a row.
+            No one has missed {data.rule} Sundays in a row.
           </p>
         </div>
       ) : (
         <>
           <ul>
             {data.items.map((m) => (
-              <AbsentRow key={m.member_id} m={m} />
+              <FollowupRow key={m.followup_id} m={m} />
             ))}
           </ul>
-          {more > 0 && (
-            <p className="text-muted-foreground text-base">
-              and {plural(more, "more member")}. Call logs come with follow-up.
-            </p>
-          )}
+          <Link
+            href="/followups"
+            className="text-primary min-h-12 content-center text-base font-bold underline-offset-4 hover:underline"
+          >
+            {more > 0 ? `See all ${data.count} →` : "Open follow-up →"}
+          </Link>
         </>
       )}
     </SectionCard>
   );
 }
 
-function AbsentRow({ m }: { m: AbsentItem }) {
-  const detail = [`Absent ${m.absent_sundays} Sundays`, m.location, m.department]
-    .filter(Boolean)
-    .join(" · ");
+function followupReason(m: FollowupItem): string {
+  const missed = m.missed ?? 0;
+  switch (m.kind) {
+    case "member_absent_sundays":
+      return `Absent ${plural(missed, "Sunday")}`;
+    case "visitor_not_returned":
+      return `Visitor · not back for ${plural(missed, "Sunday")}`;
+    case "dept_meetings_missed":
+      return `Missed ${plural(missed, "meeting")}`;
+    case "membership_suggestion":
+      return `Visitor · ${plural(m.visits ?? 0, "visit")} · ready to join`;
+  }
+}
+
+function FollowupRow({ m }: { m: FollowupItem }) {
+  const detail = [followupReason(m), m.location, m.department].filter(Boolean).join(" · ");
   return (
     <ListRow
       leading={<InitialsAvatar initials={initials(m.full_name)} />}

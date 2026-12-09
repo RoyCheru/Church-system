@@ -11,6 +11,7 @@ import { FormError } from "@/components/church/form";
 import { RequireNav } from "@/components/church/guard";
 import { SectionCard } from "@/components/church/section-card";
 import { HeroSkeleton, SectionCardSkeleton } from "@/components/church/skeletons";
+import { MemberFollowups } from "@/components/followups/member-followups";
 import { AttendanceTab } from "@/components/members/attendance-tab";
 import { FamilyCard } from "@/components/members/family-card";
 import { CategoryBadge } from "@/components/members/member-bits";
@@ -27,6 +28,7 @@ import {
   formatDate,
   monthYear,
 } from "@/lib/members";
+import { visitorBadge } from "@/lib/followups/format";
 import { formatPhone } from "@/lib/phone";
 import { qk, useMember } from "@/lib/queries";
 import { initials } from "@/lib/text";
@@ -80,7 +82,7 @@ function Hero({ m }: { m: MemberDetail }) {
                     : "bg-muted text-muted-foreground border-border",
               )}
             >
-              {STATUS_LABEL[m.status]}
+              {m.status === "visitor" ? visitorBadge(m.visits) : STATUS_LABEL[m.status]}
             </span>
           </div>
           <p className="text-on-primary-muted text-base">{sinceLine(m)}</p>
@@ -279,7 +281,10 @@ export default function MemberProfilePage() {
           <div role="tabpanel" aria-label={tab}>
             {tab === "details" && <Details m={member.data} />}
             {tab === "attendance" && (
-              <AttendanceTab memberId={member.data.id} name={member.data.full_name} />
+              <div className="flex flex-col gap-4">
+                <MemberFollowups memberId={member.data.id} />
+                <AttendanceTab memberId={member.data.id} name={member.data.full_name} />
+              </div>
             )}
             {tab === "giving" && <ComingSoon what="Giving history" phase={9} />}
           </div>

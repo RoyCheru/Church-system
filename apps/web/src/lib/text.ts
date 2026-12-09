@@ -6,6 +6,13 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
+/** 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd" ("Visitor · 2nd visit"). */
+export function ordinal(n: number): string {
+  const v = n % 100;
+  const suffix = v >= 11 && v <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
