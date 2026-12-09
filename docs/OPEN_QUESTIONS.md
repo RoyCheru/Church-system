@@ -55,3 +55,6 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-40 | SMS provider | Decided 2026-12-09: SMS Gateway for Android (cloud mode) for now; Africa's Talking deferred (needs payment), kept as a stub behind the same interface. Messages come from the church phone's number. | ADR-046 |
 | R-41 | Pacing bulk SMS | Decided 2026-12-09: the phone paces (delay 3-5 s, hourly limit); the server hands over in batches per cron tick, resumable and idempotent. | ADR-047 |
 | R-42 | Q-15 SMS to members with pending consent | Decided 2026-12-09: yes, every SMS with the opt-out line; withdrawn or opted-out never. | ADR-021 |
+| R-43 | Who verifies a collection | Decided 2026-12-09: the counter names the verifier; only they confirm or reject and are notified; the counter may re-assign while pending. | ADR-048 |
+| R-44 | Correcting collections | Decided 2026-12-09: the counter edits while pending (still needs verifying); verified is locked; the Bishop rejects with a reason and a corrected entry is recorded. Never deleted. | ADR-048 |
+| R-45 | What the Treasurer sees | Decided 2026-12-09: record form and entries with amounts, no monthly totals; named-tithe names only with `finance.view_individual` (or as that entry's counter/verifier). | ADR-048 |
