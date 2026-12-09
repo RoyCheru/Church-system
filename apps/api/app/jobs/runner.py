@@ -61,12 +61,26 @@ def _followup_digest(payload: dict[str, Any]) -> dict[str, Any]:
     return {"notified": alerts.digest(utcnow())}
 
 
+def _messages_dispatch(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.messaging import service as msg
+
+    return msg.dispatch(utcnow())
+
+
+def _messages_auto(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.messaging import auto
+
+    return auto.daily(utcnow())
+
+
 HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]] = {
     "services.ensure": _ensure_services,
     "meetings.ensure": _ensure_meetings,
     "meetings.lock": _lock_registers,
     "followups.run": _run_followups,
     "followups.digest": _followup_digest,
+    "messages.auto": _messages_auto,
+    "messages.dispatch": _messages_dispatch,
 }
 
 
@@ -87,6 +101,18 @@ def _hour(now: datetime) -> str:
 def _iso_week(now: datetime) -> str:
     year, week, _ = now.astimezone(NAIROBI).isocalendar()
     return f"{year}-W{week:02d}"
+
+
+def _minute(now: datetime) -> str:
+    return now.astimezone(NAIROBI).strftime("%Y-%m-%dT%H:%M")
+
+
+def _day(now: datetime) -> str:
+    return now.astimezone(NAIROBI).strftime("%Y-%m-%d")
+
+
+def _after_8am(now: datetime) -> bool:
+    return now.astimezone(NAIROBI).hour >= 8
 
 
 def _after_monday_8am(now: datetime) -> bool:
@@ -113,6 +139,9 @@ PERIODIC: tuple[Periodic, ...] = (
     ),
     Periodic("followups.run", _hour, {}),  # hourly; idempotent (ADR-044)
     Periodic("followups.digest", _iso_week, {}, _after_monday_8am),  # weekly
+    Periodic("messages.auto", _day, {}, _after_8am),  # daily from 08:00 Nairobi
+    # Every tick: phone health, scheduled messages, hand-over, polling (ADR-047).
+    Periodic("messages.dispatch", _minute, {}),
 )
 
 

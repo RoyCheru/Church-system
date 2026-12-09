@@ -45,6 +45,20 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
 
+    # SMS (ADR-046): android = SMS Gateway for Android cloud mode; mock for dev/tests;
+    # africastalking = documented stub until the church pays for it (R-40).
+    sms_provider: Literal["mock", "android", "africastalking"] = "mock"
+    android_sms_url: str = "https://api.sms-gate.app/3rdparty/v1"
+    android_sms_username: str | None = None
+    android_sms_password: str | None = None
+    # Settings > Webhooks > Signing Key in the gateway app: checks delivery reports.
+    android_sms_signing_key: str | None = None
+    # Public HTTPS URL of POST /api/v1/webhooks/sms/android, for `flask sms-setup-webhooks`.
+    sms_webhook_url: str | None = None
+    sms_batch_per_tick: int = 60  # handed to the gateway per tick; the phone paces (R-41)
+    sms_health_minutes: int = 15  # the phone is "quiet" after this long without checking in
+    sms_poll_after_minutes: int = 30  # ask the gateway about reports that never came
+
     # Job runner (ADR-006): the external cron sends this in X-Cron-Secret. Unset = tick disabled.
     cron_secret: str | None = None
     cron_time_budget_seconds: int = 20

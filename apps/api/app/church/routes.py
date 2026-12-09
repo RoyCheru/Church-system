@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.audit import service as audit
 from app.authz.core import can_church
 from app.common.http import authenticated, current_user, parse_body, require
+from app.common.phone import normalise_phone
 from app.errors import ApiError, forbidden
 from app.extensions import db
 from app.models import ChurchSettings, Member, User
@@ -84,11 +85,23 @@ class UpdateSettings(BaseModel):
     logo_url: str | None = Field(default=None, max_length=500)
     sms_sender_id: str | None = Field(default=None, max_length=11, pattern=r"^[A-Za-z0-9]*$")
     sms_rate_cents: int | None = Field(default=None, ge=0, le=100_000)
+    # The church phone that sends SMS (ADR-046); "" clears it (the gateway's number is used).
+    sms_phone_number: str | None = Field(default=None, max_length=20)
     service_times: list[ServiceTime] | None = None
     import_limits: ImportLimits | None = None
     rules: Rules | None = None
     auto_messages: AutoMessages | None = None
     alert_recipients: AlertRecipients | None = None
+
+    @field_validator("sms_phone_number")
+    @classmethod
+    def _phone(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return v
+        phone = normalise_phone(v)
+        if phone is None:
+            raise ValueError("Enter a Kenyan phone number, e.g. 0712 345 678.")
+        return phone
 
 
 MERGED = ("rules", "auto_messages", "alert_recipients")
@@ -113,6 +126,7 @@ def serialise(s: ChurchSettings) -> dict[str, Any]:
         "timezone": s.timezone,
         "sms_sender_id": s.sms_sender_id,
         "sms_rate_cents": s.sms_rate_cents,
+        "sms_phone_number": s.sms_phone_number,
         "service_times": s.service_times,
         "rules": s.rules,
         "auto_messages": s.auto_messages,
@@ -160,6 +174,8 @@ def update_settings() -> dict[str, Any]:
                 **dict(getattr(row, key) or {}),
                 **{k: v for k, v in value.items() if v is not None},
             }
+        if key == "sms_phone_number" and not value:
+            value = None
         setattr(row, key, value)
     audit.record("settings.updated", "church_settings", "1", before=before, after=serialise(row))
     db.session.commit()

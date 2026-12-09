@@ -84,6 +84,39 @@ def register_cli(app: Flask) -> None:
         db.session.commit()
         click.echo(result)
 
+    @app.cli.command("sms-dispatch")
+    def sms_dispatch() -> None:
+        """One messaging tick now: phone health, scheduled messages, hand-over, polling."""
+        from app.messaging import service as msg
+
+        click.echo(msg.dispatch())
+
+    @app.cli.command("sms-status")
+    def sms_status() -> None:
+        """Ask the gateway about the church phone and print what the app will show."""
+        from app.common.time import utcnow
+        from app.messaging import service as msg
+
+        msg.refresh_health(utcnow())
+        click.echo(msg.status(utcnow()))
+
+    @app.cli.command("sms-setup-webhooks")
+    @click.option("--url", envvar="SMS_WEBHOOK_URL", help="Public HTTPS URL of the webhook.")
+    def sms_setup_webhooks(url: str | None) -> None:
+        """Register the delivery-report webhooks with SMS Gateway for Android (ADR-046)."""
+        from app.providers import sms_gateway
+        from app.providers.sms import AndroidGateway
+
+        provider = sms_gateway()
+        if not isinstance(provider, AndroidGateway):
+            raise click.ClickException("SMS_PROVIDER is not android.")
+        if not url or not url.startswith("https://"):
+            raise click.ClickException(
+                "Give the public HTTPS URL, e.g. https://api.example.org/api/v1/webhooks/sms/android"
+            )
+        events = ["sms:sent", "sms:delivered", "sms:failed", "sms:received", "system:ping"]
+        click.echo(f"Registered: {', '.join(provider.register_webhooks(url, events))}")
+
     @app.cli.command("sync-permissions")
     def sync_permissions_cmd() -> None:
         """Insert missing permissions, system roles and the settings row (idempotent)."""

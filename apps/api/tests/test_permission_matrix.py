@@ -29,6 +29,7 @@ EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
 MEETINGS = {"bishop", *LEADERS}  # meetings.manage / meetings.take_register
 DASH = {"bishop", "secretary", *LEADERS}  # dashboard.*, events.manage (R-33), reports.*
 FOLLOWUPS = {"bishop", "secretary", *LEADERS}  # followups.view / .manage; visitors.manage
+SENDERS = {"bishop", "secretary"}  # messages.send / messages.templates.manage, church scope
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -142,6 +143,20 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/members/{member}/followups", FOLLOWUPS),
     ("GET", "/api/v1/visitors", FOLLOWUPS),
     ("GET", "/api/v1/settings/alert-recipients/options", {"super_admin", "bishop"}),
+    # Phase 8: messaging
+    ("GET", "/api/v1/message-templates", SENDERS),
+    ("POST", "/api/v1/message-templates", SENDERS),
+    ("PATCH", "/api/v1/message-templates/{missing}", SENDERS),
+    ("DELETE", "/api/v1/message-templates/{missing}", SENDERS),
+    ("GET", "/api/v1/messages/audiences", SENDERS),
+    ("POST", "/api/v1/messages/preview", SENDERS),
+    ("POST", "/api/v1/messages", SENDERS),
+    ("GET", "/api/v1/messages", SENDERS),
+    ("GET", "/api/v1/messages/{missing}", SENDERS),
+    ("GET", "/api/v1/messages/{missing}/recipients", SENDERS),
+    ("POST", "/api/v1/messages/{missing}/cancel", SENDERS),
+    ("POST", "/api/v1/messages/{missing}/resend-failed", SENDERS),
+    ("GET", "/api/v1/messaging/status", {*SENDERS, "super_admin"}),
 ]
 
 

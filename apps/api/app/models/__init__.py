@@ -15,6 +15,12 @@ from app.models.identity import (
 )
 from app.models.imports import ImportBatch, ImportPage, ImportRow
 from app.models.meetings import Meeting, MeetingAttendance, MeetingSchedule
+from app.models.messaging import (
+    Message,
+    MessageRecipient,
+    MessageTemplate,
+    SmsGatewayState,
+)
 from app.models.people import (
     DeletionRequest,
     Department,
@@ -50,6 +56,9 @@ __all__ = [
     "MeetingAttendance",
     "MeetingSchedule",
     "Member",
+    "Message",
+    "MessageRecipient",
+    "MessageTemplate",
     "Notification",
     "PastoralNote",
     "Permission",
@@ -57,6 +66,7 @@ __all__ = [
     "RolePermission",
     "Service",
     "ServiceAttendance",
+    "SmsGatewayState",
     "User",
     "UserRole",
     "UserRoleDepartment",

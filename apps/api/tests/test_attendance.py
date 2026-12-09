@@ -182,8 +182,9 @@ def test_tick_creates_a_week_of_services_once(
 ) -> None:
     h = {"X-Cron-Secret": cron_secret}
     first = client.post("/internal/cron/tick", headers=h).get_json()
-    # services.ensure, meetings.ensure, meetings.lock, followups.run, and the weekly digest
-    # (due: a Sunday morning is after Monday 08:00 of the same ISO week).
+    # services.ensure, meetings.ensure, meetings.lock, followups.run, the weekly digest (due: a
+    # Sunday morning is after Monday 08:00 of the same ISO week), messages.auto (daily, after
+    # 08:00 Nairobi) and messages.dispatch (every tick).
     periodic = len(runner.PERIODIC)
     assert first == {"enqueued": periodic, "ran": periodic, "not_done": 0}
     second = client.post("/internal/cron/tick", headers=h).get_json()
@@ -191,7 +192,7 @@ def test_tick_creates_a_week_of_services_once(
     n = db.session.scalar(select(func.count()).select_from(Service))
     assert n == 1  # 7 days from this Sunday: only this Sunday (default service times)
     with time_machine.travel(SUNDAY_MORNING + timedelta(hours=1), tick=False):
-        hourly = periodic - 1  # the digest already ran this week
+        hourly = periodic - 2  # the digest ran this week and messages.auto today
         assert client.post("/internal/cron/tick", headers=h).get_json()["ran"] == hourly
     assert db.session.scalar(select(func.count()).select_from(Service)) == 1
 

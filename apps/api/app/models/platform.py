@@ -25,7 +25,10 @@ class ChurchSettings(Timestamps, Base):
     logo_url: Mapped[str | None] = mapped_column(String(500))
     timezone: Mapped[str] = mapped_column(String(40), default="Africa/Nairobi")
     sms_sender_id: Mapped[str | None] = mapped_column(String(11))
-    sms_rate_cents: Mapped[int] = mapped_column(Integer, default=80)
+    # Per-SMS cost for estimates (bundle rate, R-40); 0 = not set.
+    sms_rate_cents: Mapped[int] = mapped_column(Integer, default=0)
+    # The church phone that sends SMS (ADR-046), shown as "Sending via church phone".
+    sms_phone_number: Mapped[str | None] = mapped_column(String(16))
     service_times: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     rules: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     auto_messages: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)

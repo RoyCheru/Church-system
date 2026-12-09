@@ -26,6 +26,7 @@ from app.models import (
     HouseholdMember,
     ImportRow,
     Member,
+    MessageRecipient,
     PastoralNote,
     User,
     UserRole,
@@ -123,7 +124,18 @@ def anonymise(member: Member, actor: User, request_id: uuid.UUID) -> None:
         update(FollowupLog).where(FollowupLog.followup_id.in_(followup_ids)).values(note=None)
     )
     db.session.execute(update(Followup).where(Followup.member_id == member.id).values(detail={}))
-    # Later phases add: form answers (10), message recipient phones (8), import raw rows/crops (3).
+    # Messages: their phone and personalised text go; anything not yet handed over is cancelled.
+    db.session.execute(
+        update(MessageRecipient)
+        .where(MessageRecipient.member_id == member.id, MessageRecipient.status == "queued")
+        .values(status="cancelled", updated_at=now)
+    )
+    db.session.execute(
+        update(MessageRecipient)
+        .where(MessageRecipient.member_id == member.id)
+        .values(phone=None, text=None)
+    )
+    # Later phases add: form answers (10), import raw rows/crops (3).
 
     member.full_name = REMOVED_NAME
     member.name_normalised = REMOVED_NAME.lower()

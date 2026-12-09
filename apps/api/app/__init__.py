@@ -97,6 +97,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.meetings.routes import bp as meetings_bp
     from app.members.deletion import bp as deletion_bp
     from app.members.routes import bp as members_bp
+    from app.messaging.routes import bp as messaging_bp
     from app.notifications.routes import bp as notifications_bp
     from app.reports.routes import bp as reports_bp
     from app.roles.routes import bp as roles_bp
@@ -122,6 +123,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         dashboard_bp,
         events_bp,
         followups_bp,
+        messaging_bp,
         reports_bp,
         cron_bp,
     ):

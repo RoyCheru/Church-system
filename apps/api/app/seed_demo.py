@@ -458,6 +458,44 @@ def seed_followups() -> str:
     return f"Opened {sum(result.opened.values())} follow-ups."
 
 
+def seed_messages() -> str:
+    """Phase 8: default templates and one past message with delivery results."""
+    from datetime import timedelta
+
+    from app.messaging import audience as aud
+    from app.messaging import service as msvc
+    from app.messaging.auto import ensure_default_templates
+    from app.models import Message, MessageRecipient
+
+    ensure_default_templates()
+    if db.session.scalar(select(Message.id).limit(1)) is not None:
+        db.session.commit()
+        return "Messages already present."
+    when = utcnow() - timedelta(days=2)
+    a = aud.Audience(kind="women")
+    msg = msvc.create(
+        title="Women",
+        body="Hello {first_name}, women's fellowship is this Saturday at 2pm. Bring a friend!",
+        audience=a.model_dump(mode="json"),
+        planned=msvc.plan(aud.people(a)),
+        user=None,
+    )
+    msg.created_at = msg.started_at = when
+    for i, r in enumerate(
+        db.session.scalars(select(MessageRecipient).where(MessageRecipient.message_id == msg.id))
+    ):
+        if r.status != "queued":
+            continue
+        msvc.apply_state(r, "submitted", when)
+        if i % 9 == 4:
+            msvc.apply_state(r, "failed", when, "RESULT_ERROR_GENERIC_FAILURE")
+        else:
+            msvc.apply_state(r, "delivered", when + timedelta(minutes=i))
+    msvc.finish_messages(when + timedelta(hours=1))
+    db.session.commit()
+    return "Seeded message templates and one past message."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
@@ -470,6 +508,7 @@ def seed_demo() -> str:
                 seed_member_history(),
                 seed_events(),
                 seed_followups(),
+                seed_messages(),
             ]
         )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
@@ -541,6 +580,7 @@ def seed_demo() -> str:
             seed_member_history(),
             seed_events(),
             seed_followups(),
+            seed_messages(),
         ]
     )
     return (
