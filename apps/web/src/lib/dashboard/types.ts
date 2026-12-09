@@ -100,7 +100,15 @@ export type WidgetData = {
   my_attendance: { year?: number; percent: number | null; present: number; sundays: number };
   consent_pending: { count: number };
   upcoming_events: { items: EventItem[] };
-  finance_month: { month: string; available: boolean; total_cents: number | null };
+  finance_month: {
+    month: string;
+    available: boolean;
+    total_cents: number | null;
+    change_percent?: number | null;
+    previous_month?: string;
+    pending_cents?: number;
+    by_type?: { type: string; label: string; total_cents: number }[];
+  };
 };
 
 export type WidgetKey = keyof WidgetData;

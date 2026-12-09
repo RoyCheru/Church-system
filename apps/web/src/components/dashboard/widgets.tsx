@@ -26,6 +26,7 @@ import type {
   Widget,
   WidgetData,
 } from "@/lib/dashboard/types";
+import { changeVs, kes } from "@/lib/finance/format";
 
 type W<K extends keyof WidgetData> = WidgetData[K];
 
@@ -343,7 +344,39 @@ function FinanceCard({ data }: { data: W<"finance_month"> }) {
         </StatusBadge>
       }
     >
-      <p className="text-muted-foreground text-base">No collections recorded yet.</p>
+      {!data.available || !data.total_cents ? (
+        <p className="text-muted-foreground text-base">No verified collections this month yet.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-foreground text-3xl font-bold">{kes(data.total_cents)}</p>
+          {data.previous_month && changeVs(data.change_percent ?? null, data.previous_month) && (
+            <p className="text-muted-foreground text-base">
+              {changeVs(data.change_percent ?? null, data.previous_month)}
+            </p>
+          )}
+          <ul className="flex flex-col gap-1 text-base">
+            {(data.by_type ?? [])
+              .filter((t) => t.total_cents > 0)
+              .map((t) => (
+                <li key={t.type} className="flex justify-between">
+                  <span>{t.label}</span>
+                  <strong>{kes(t.total_cents)}</strong>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+      {!!data.pending_cents && (
+        <p className="text-warning text-base font-bold">
+          {kes(data.pending_cents)} awaiting verification
+        </p>
+      )}
+      <Link
+        href="/finance"
+        className="text-primary flex min-h-12 items-center text-base font-bold hover:underline"
+      >
+        Open finance →
+      </Link>
     </SectionCard>
   );
 }

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
-import { ComingSoon } from "@/components/church/coming-soon";
 import { FormError } from "@/components/church/form";
 import { RequireNav } from "@/components/church/guard";
 import { SectionCard } from "@/components/church/section-card";
@@ -14,6 +13,7 @@ import { HeroSkeleton, SectionCardSkeleton } from "@/components/church/skeletons
 import { MemberFollowups } from "@/components/followups/member-followups";
 import { AttendanceTab } from "@/components/members/attendance-tab";
 import { FamilyCard } from "@/components/members/family-card";
+import { GivingTab } from "@/components/members/giving-tab";
 import { CategoryBadge } from "@/components/members/member-bits";
 import { PastoralNotes } from "@/components/members/pastoral-notes";
 import { PrivacyCard } from "@/components/members/privacy-card";
@@ -286,7 +286,9 @@ export default function MemberProfilePage() {
                 <AttendanceTab memberId={member.data.id} name={member.data.full_name} />
               </div>
             )}
-            {tab === "giving" && <ComingSoon what="Giving history" phase={9} />}
+            {tab === "giving" && (
+              <GivingTab memberId={member.data.id} name={member.data.full_name} />
+            )}
           </div>
         </div>
       ) : null}
