@@ -401,14 +401,14 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Decision.** A `member` with no Sunday check-in and no Present/Late meeting mark (R-38) for `inactive_after_weeks` weeks, who joined at least that long ago, is set to `inactive` by the follow-up run, audited as `member.marked_inactive` with no actor. Their next live Sunday check-in or Present/Late meeting mark sets them back to `member` (or to `visitor` if they came in as a visitor and were never confirmed, i.e. no `became_member_at` but a `first_visit_date`), audited as `member.reactivated`. The rule runs after the follow-up rules, so someone who stops coming gets an absence follow-up first and it stays open. This applies to people marked inactive by hand too. Visitors are never marked inactive; their absence is handled by `visitor_not_returned`. The rule can be switched off in settings.
 
 ## ADR-046 — SMS through SMS Gateway for Android
-**Date:** 2026-12-09 · **Status:** proposed (Phase 8, R-40)
+**Date:** 2026-12-09 · **Status:** accepted (Phase 8, R-40)
 
 **Decision.** SMS goes out through a church Android phone running SMS Gateway for Android (open source) in Cloud Server mode (`https://api.sms-gate.app/3rdparty/v1`, Basic auth). It sits behind `SmsProvider` (`send`, `status`, `device`), chosen by `SMS_PROVIDER` = `android` / `mock` / `africastalking` (a documented stub until the church pays for Africa's Talking). Delivery reports arrive by signed webhook (HMAC-SHA256 of body + `X-Timestamp`, key from the app); a poll covers missed reports. The phone's `lastSeen` is the health signal.
 
 **Consequences.** No sender ID or credit balance: messages show the phone's number and cost is the bundle rate from settings. Sending depends on one phone being on, charged and online, so the app shows its health and refuses "Send now" when it is quiet. Carrier limits on a SIM apply (often 30-200 SMS an hour); the setup guide covers testing them.
 
 ## ADR-047 — Sending pipeline: one message per person, idempotent, paced by the phone
-**Date:** 2026-12-09 · **Status:** proposed (Phase 8, R-41)
+**Date:** 2026-12-09 · **Status:** accepted (Phase 8, R-41)
 
 **Decision.** A message's audience is resolved into `message_recipients` (unique per message and member). Each recipient becomes one gateway message whose id is the recipient's UUID, so a retried hand-over is refused by the gateway (409) and counted as done: no duplicates across retried ticks (PRD 5.13 AC2). A `messages.dispatch` job on every cron tick claims queued recipients with `FOR UPDATE SKIP LOCKED` in batches and resumes where it stopped; "Send now" also hands over the first batch immediately. Pacing between SMS is the phone's own delay setting (3-5 s) and hourly limit. Statuses only move forward (queued → submitted → sent → delivered, or failed).
 

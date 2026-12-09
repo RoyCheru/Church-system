@@ -1,6 +1,6 @@
 # Phase 8: Messaging (SMS) and automatic messages
 
-Status: built, awaiting approval · Started 2026-12-09
+Status: ✅ approved 2026-12-09 · Started 2026-12-09
 
 ## Goal
 The office sends SMS to the church or part of it from the Messages screen, now or later, and sees each message delivered or failed. Messages go out from a church Android phone through SMS Gateway for Android (cloud mode), because Africa's Talking needs payment first. Sending is paced and safe to retry: nobody gets the same SMS twice, opted-out people get nothing, and a phone that has gone quiet stops "Send now" with a clear message. The automatic messages from settings (welcome, birthday, event reminders, "we missed you") start sending.
