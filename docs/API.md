@@ -161,13 +161,22 @@ Figures follow ADR-041. A department outside the caller's scope is a 404.
 | GET | `/members/{id}/attendance`: Sunday rate this year, last 12 Sundays, meetings per department and absences (12 months), `can_export` | `members.view` for the member |
 | GET | `/members/{id}/attendance.pdf` (audited) | + `reports.export` for the member |
 
-## Follow-ups & visitors (Phase 7)
+## Follow-ups & visitors (Phase 7) ✅
+Rules and closing follow ups follow ADR-044 and ADR-045. Church scope sees every follow-up; a department scope sees its departments', its people's and the visitors they invited. A follow-up outside that is a 404. Phones only with `members.view_contacts` covering the person.
+
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/visitors?filter=need_followup\|attending\|followed_up\|all` | `visitors.manage` |
-| GET | `/followups?kind=&status=` | `followups.view` (scoped) |
-| POST | `/followups/{id}/logs` | `followups.manage` (scoped) |
-| POST | `/followups/{id}/dismiss` | `followups.manage` (scoped) |
+| GET | `/followups?status=open\|closed&kind=&department_id=&page=&page_size=` → items with the person, kind, `detail` (missed, last seen, visits, reasons), last log | `followups.view` (scoped) |
+| GET | `/followups/summary` → `{open: {kind: n}, total}` | `followups.view` |
+| GET | `/followups/{id}` (with every log) | `followups.view` (scoped) |
+| POST | `/followups/{id}/logs` `{method: call\|sms\|visit\|whatsapp, outcome: reached\|no_answer\|will_come\|moved_away\|other, note?, keep_open?}` → 201; closes it unless `keep_open` (R-37); 409 when closed; audited | `followups.manage` (scoped; 403 if only viewable) |
+| POST | `/followups/{id}/dismiss` `{note?}`; 409 when closed; audited | as above |
+| GET | `/members/{id}/followups` (latest 20, with logs) | `followups.view` + `members.view` for the member |
+| GET | `/visitors?filter=need\|attending\|followed\|all` → `{window, counts, items, rule, alert}`: visitors seen in the last 6 Sundays or with an open follow-up; visits, the Sunday strip, first visit, inviter, last log; `alert` = the caller's latest Monday digest | `visitors.manage` (church) or `followups.view` (a leader: visitors invited by their people); ushers 403 |
+| GET | `/settings/alert-recipients/options` → who can receive alerts (ADR-023) | `settings.manage` |
+| PATCH | `/settings` now also takes `rules` (thresholds and `*_on` switches), `auto_messages` and `alert_recipients`; only the keys sent change | `settings.manage` |
+
+`GET /members/{id}` adds `visits` (Sundays present). Jobs: `followups.run` hourly and `followups.digest` weekly from Monday 08:00 (ADR-006); `flask followups-run` runs the rules by hand.
 
 ## Messaging (Phase 8)
 | Method | Path | Permission |

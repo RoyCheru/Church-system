@@ -4,6 +4,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 7 (2026-12-09)
+- **Follow-up rules (ADR-044):** run every hour by the cron tick. Thresholds and on/off switches come from settings.
+  - A visitor who hasn't come back for 2 Sundays.
+  - A member absent 3 Sundays in a row.
+  - A team member marked absent at 3 meetings in a row, whatever the reason (R-36); this goes to the team's leaders.
+  - A visitor present on 4 Sundays: "ready to become a member". Membership is still confirmed by a person.
+  - Only finished Sundays count. Each absence opens one follow-up, however often the rules run.
+- **Closing:** a follow-up closes when the person checks in (Sunday) or is marked present (that team's meeting), when membership is confirmed, or when someone logs it (unless "Keep open", R-37) or dismisses it.
+- **Inactive (ADR-045):** members with no Sunday or meeting attendance for 8 weeks become inactive and are active again when they next attend (R-38). Audited.
+- **Alerts:** one in-app notification per kind after each run, and a Monday 08:00 summary. The SMS versions come with messaging (R-35). Who receives them is chosen in settings (ADR-023).
+- **Visitors screen**, as the mockup: Need follow-up / Attending / Followed up / All, visits, the last 6 Sundays, first visit, who invited them, Call, SMS and Log follow-up.
+- **Follow-up list:** open and closed follow-ups by kind, with "Log follow-up" and "Confirm membership".
+- **Profiles:** "Visitor · 2nd visit", and the member's follow-ups with their notes.
+- **Settings > Automatic rules:** switches and numbers for each rule, the welcome and birthday SMS switches (sent from Phase 8), and who gets alerts.
+- **Database:** migration 0008 (`followups`, `followup_logs`).
+- **Seed:** the demo seed runs the rules once.
+
+### Changed — Phase 7
+- The dashboard's "Needs follow-up" and "Team follow-up" cards and the "need follow-up" visitor counts on the dashboard and in reports now read the open follow-ups. They replace the R-30 calculation.
+
 ### Added — Phase 6 (2026-12-08)
 - **Dashboard by role (ADR-042):** the server sends only the cards a user may see.
   - Bishop and Secretary see the whole church: members by category, last Sunday, attendance rate and trend, new visitors, six months of attendance, last Sunday's mix, who needs follow-up, consent pending and upcoming events. The Bishop alone also sees the collections card, empty until Finance.

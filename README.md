@@ -55,6 +55,11 @@ cd apps/api && uv run flask --app wsgi cron-tick
 ```
 or let `.github/workflows/cron.yml` call `POST /internal/cron/tick` every 15 minutes (and every 10 minutes on Sunday mornings to keep the API warm). It needs the repository variable `API_URL` and the secret `CRON_SECRET`, and skips until both exist.
 
+The tick also runs the follow-up rules every hour and the Monday digest from 08:00. To run the rules now:
+```bash
+cd apps/api && uv run flask --app wsgi followups-run
+```
+
 ### Creating real accounts (production)
 ```bash
 flask --app wsgi sync-permissions

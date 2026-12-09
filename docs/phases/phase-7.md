@@ -1,6 +1,6 @@
 # Phase 7: Follow-up engine and visitor lifecycle
 
-Status: in progress · Started 2026-12-08
+Status: awaiting owner review · Started 2026-12-08 · Built 2026-12-09
 
 ## Goal
 Nobody slips through the cracks. Each night the job runner looks at attendance and opens a follow-up when a visitor hasn't come back, a member has missed Sundays, a team member has missed meetings, or a regular visitor is ready to become a member. The right people are told in the app (and every Monday at 08:00 in a digest). They call, text or visit, log what happened, and the follow-up closes; it also closes on its own when the person comes back. Members who stop coming for 8 weeks are marked inactive and become active again the next time they attend. Membership is always confirmed by a person.
@@ -74,3 +74,21 @@ The demo seed runs the rules once after seeding history, so the dev app has foll
 
 ## Exit criteria (brief)
 With seeded attendance history, running the cron produces exactly the expected follow-ups (frozen-time tests); thresholds change behaviour when edited in settings.
+
+## Outcome (2026-12-09)
+All of the plan is built. `make check` is green (337 API tests, 96 web tests). Migrations 0001 to 0008 run from an empty database, and 0008 downgrades cleanly. The new browser tests (Visitors, logging, follow-up list, settings, usher) and the Phase 6 dashboard tests pass on desktop and Pixel 7.
+
+**Exit criteria**
+- **AC1:** a fixed history (members, visitors, a choir with practice registers, a placeholder and a removed person) produces exactly five follow-ups, one of each kind plus a second visitor, with the expected counts and anchors (`test_ac1_seeded_history_gives_exactly_the_expected_followups`).
+- **AC2:** changing each threshold changes the set; each switch turns its rule off; a change made through `PATCH /settings` takes effect on the next run.
+- **AC3:** two ticks in the same hour, and another run the next day, add nothing. A logged follow-up is not reopened; a new absence after a return opens a new one.
+
+**Deviations and notes**
+- **Visibility comes from scope, not an assignee column.** The church scope sees every follow-up. A department scope sees its departments' follow-ups, its people's, and those of visitors its people invited. Alerts go to the recipients from ADR-023, and the team-meeting alerts go to that team's leaders.
+- **Rules run after each Sunday ends.** A Sunday counts only once it is over, so nobody is flagged during a service. The hourly run also closes follow-ups when attendance is corrected later.
+- **Order of rules:** the follow-up rules run before the inactive rule, so a member who stops coming gets an absence follow-up first, and it stays open while they are inactive.
+- **Navigation:** "Follow-up" opens the follow-up list; Visitors is reached from there, from the dashboard's New visitors card and from the alerts.
+- **Call and SMS** open the phone's dialler and messages app. Sending SMS from the app comes in Phase 8.
+- **Dev data:** the seed opened 4 follow-ups on the dev database. The browser test logs a call with "Keep open" each time it runs, so the data stays usable.
+- **Q-24 (new):** only the Super Admin can change the rules today.
+

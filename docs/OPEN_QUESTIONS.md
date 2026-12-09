@@ -8,6 +8,7 @@ Each question has an **assumption** we build on until answered, and the **phase*
 |---|---|---|---|
 | Q-02 | Which domain will be bought, and who manages DNS? | Netlify proxy mode for demos until then (ADR-005). | Phase 11 (ideally earlier for staging) |
 | Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
+| Q-24 | Who may change the automatic rules (thresholds, switches, alert recipients)? Today only holders of `settings.manage` (the Super Admin by default); the Bishop sees them but cannot change them. | Keep it as is; the Bishop asks the Super Admin, or the Bishop's role is given `settings.manage` in the role editor. | Phase 7 review |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
 
 ## Resolved

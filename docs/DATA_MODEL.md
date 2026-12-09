@@ -115,8 +115,8 @@ erDiagram
 ### Follow-up
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `followups` | 7 | kind (visitor_not_returned/member_absent_sundays/dept_meetings_missed/membership_suggestion), member_id, department_id, assigned_user_id or assigned_scope (church/department), status (open/closed), opened_at, closed_at, closed_reason (auto_returned/logged/dismissed/confirmed). **Unique open follow-up per (kind, member_id, department_id)** (partial index) → idempotent rules. |
-| `followup_logs` | 7 | followup_id, method (call/sms/visit/whatsapp), outcome, note, by_user, at. |
+| `followups` | 7 ✅ | kind (visitor_not_returned/member_absent_sundays/dept_meetings_missed/membership_suggestion), member_id, department_id (meetings only), anchor_date (last seen), **dedupe_key unique** (kind:member:department:anchor, open or closed: ADR-044), status (open/closed), detail jsonb (missed, last_seen, visits, reasons), opened_at, closed_at, closed_reason (auto_returned/logged/dismissed/confirmed), closed_by, notified_at. Who sees it comes from scope, not an assignee column. |
+| `followup_logs` | 7 ✅ | followup_id, method (call/sms/visit/whatsapp), outcome (reached/no_answer/will_come/moved_away/other), note, by_user, at. Append-only; notes cleared on anonymisation. |
 
 ### Finance
 | Table | Ph | Columns / notes |
@@ -155,7 +155,7 @@ erDiagram
 | One mark per member per meeting | unique index on `meeting_attendance` |
 | Counter ≠ verifier | CHECK on `collections` + service check |
 | No duplicate sends | unique `message_recipients.idempotency_key` |
-| No duplicate follow-ups | partial unique index on open `followups` |
+| No duplicate follow-ups | unique `followups.dedupe_key` per absence (ADR-044) |
 | Idempotent jobs | unique `jobs.dedupe_key` |
 
 ## Query helpers (shared, tested)
