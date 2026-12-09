@@ -29,7 +29,9 @@ EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
 MEETINGS = {"bishop", *LEADERS}  # meetings.manage / meetings.take_register
 DASH = {"bishop", "secretary", *LEADERS}  # dashboard.*, events.manage (R-33), reports.*
 FOLLOWUPS = {"bishop", "secretary", *LEADERS}  # followups.view / .manage; visitors.manage
-SENDERS = {"bishop", "secretary"}  # messages.send / messages.templates.manage, church scope
+SENDERS = {"bishop", "secretary"}
+FIN_ANY = {"bishop", "treasurer"}  # finance.record / verify / view_totals (church scope)
+  # messages.send / messages.templates.manage, church scope
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -157,6 +159,19 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("POST", "/api/v1/messages/{missing}/cancel", SENDERS),
     ("POST", "/api/v1/messages/{missing}/resend-failed", SENDERS),
     ("GET", "/api/v1/messaging/status", {*SENDERS, "super_admin"}),
+    # Phase 9: finance (ADR-048). Super Admin and leaders never (AC2).
+    ("GET", "/api/v1/finance/summary", {"bishop"}),
+    ("GET", "/api/v1/collections", FIN_ANY),
+    ("GET", "/api/v1/collections/{missing}", FIN_ANY),
+    ("POST", "/api/v1/collections", FIN_ANY),
+    ("PATCH", "/api/v1/collections/{missing}", FIN_ANY),
+    ("POST", "/api/v1/collections/{missing}/verify", FIN_ANY),
+    ("POST", "/api/v1/collections/{missing}/reject", FIN_ANY),
+    ("GET", "/api/v1/finance/options", FIN_ANY),
+    ("GET", "/api/v1/finance/members", FIN_ANY),
+    ("GET", "/api/v1/finance/audit", {"bishop"}),
+    ("GET", "/api/v1/members/{member}/giving", {"bishop"}),
+    ("GET", "/api/v1/members/{member}/giving/statement.pdf", {"bishop"}),
 ]
 
 

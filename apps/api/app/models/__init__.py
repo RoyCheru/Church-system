@@ -2,6 +2,7 @@
 
 from app.models.attendance import Job, Service, ServiceAttendance
 from app.models.events import Event
+from app.models.finance import Collection
 from app.models.followups import Followup, FollowupLog
 from app.models.identity import (
     AuthSession,
@@ -39,6 +40,7 @@ __all__ = [
     "AuthSession",
     "BishopHandover",
     "ChurchSettings",
+    "Collection",
     "DeletionRequest",
     "Department",
     "DepartmentLeader",

@@ -496,6 +496,67 @@ def seed_messages() -> str:
     return "Seeded message templates and one past message."
 
 
+def seed_collections() -> str:
+    """Phase 9: past Sundays' collections counted by the Treasurer and verified by the Bishop,
+    some named tithes, and last Sunday's building fund still awaiting the second counter."""
+    from app.models import Collection, Service
+
+    if db.session.scalar(select(Collection.id).limit(1)) is not None:
+        return "Collections already present."
+    bishop = db.session.scalar(select(User).where(User.email == "bishop@demo.bhma.test"))
+    treasurer = db.session.scalar(select(User).where(User.email == "treasurer@demo.bhma.test"))
+    if bishop is None or treasurer is None:
+        return "No demo counters."
+    rng = random.Random(9)  # noqa: S311 - deterministic demo data
+    today = utcnow().astimezone(NAIROBI).date()
+    last_sunday = today - timedelta(days=(today.isoweekday() % 7) or 7)
+    adults = list(
+        db.session.scalars(
+            select(Member).where(
+                Member.age_group == "adult",
+                Member.status == "member",
+                Member.deleted_at.is_(None),
+                Member.is_placeholder.is_(False),
+            )
+        )
+    )
+    now = utcnow()
+    made = 0
+    for week in range(10, -1, -1):
+        day = last_sunday - timedelta(weeks=week)
+        service = db.session.scalar(select(Service.id).where(Service.date == day).limit(1))
+        entries: list[tuple[str, int, str, uuid.UUID | None]] = [
+            ("offering", rng.randint(250, 380) * 10_000, "cash", None),
+            ("tithe", rng.randint(150, 260) * 10_000, "cash", None),
+        ]
+        for m in rng.sample(adults, k=min(4, len(adults))):
+            entries.append(("tithe", rng.randint(10, 60) * 10_000, "mpesa", m.id))
+        if week % 3 == 0:
+            entries.append(("thanksgiving", rng.randint(20, 80) * 10_000, "cash", None))
+        if week % 2 == 0:
+            entries.append(("building_fund", rng.randint(30, 90) * 10_000, "cash", None))
+        for i, (kind, cents, method, member_id) in enumerate(entries):
+            pending = week == 0 and kind == "building_fund"
+            db.session.add(
+                Collection(
+                    date=day,
+                    service_id=service,
+                    type=kind,
+                    amount_cents=cents,
+                    method=method,
+                    mpesa_ref=f"SL{day:%m%d}{i:02d}DM{week:02d}" if method == "mpesa" else None,
+                    member_id=member_id,
+                    counted_by=treasurer.id,
+                    verified_by=bishop.id,
+                    status="pending_verification" if pending else "verified",
+                    verified_at=None if pending else now,
+                )
+            )
+            made += 1
+    db.session.commit()
+    return f"Seeded {made} collections."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
@@ -509,6 +570,7 @@ def seed_demo() -> str:
                 seed_events(),
                 seed_followups(),
                 seed_messages(),
+                seed_collections(),
             ]
         )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
@@ -581,6 +643,7 @@ def seed_demo() -> str:
             seed_events(),
             seed_followups(),
             seed_messages(),
+            seed_collections(),
         ]
     )
     return (

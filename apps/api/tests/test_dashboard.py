@@ -115,11 +115,9 @@ def test_finance_card_follows_the_permission(client: FlaskClient, auth: Auth) ->
     secretary = make_user("secretary", "treasurer")  # finance.record / verify, not view_totals
     assert "finance_month" not in keys(get(client, auth(secretary)).get_json())
     body = get(client, auth(make_user("bishop"))).get_json()
-    assert widget(body, "finance_month") == {
-        "month": "2026-12-01",
-        "available": False,
-        "total_cents": None,
-    }
+    card = widget(body, "finance_month")
+    assert card["month"] == "2026-12-01" and card["available"] is True
+    assert card["total_cents"] == 0 and card["change_percent"] is None  # no collections yet
 
 
 def test_switcher_and_scope(client: FlaskClient, auth: Auth) -> None:

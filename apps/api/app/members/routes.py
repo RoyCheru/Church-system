@@ -663,10 +663,32 @@ def export(member_id: str) -> Response:
             select(PastoralNote).where(PastoralNote.member_id == member.id)
         ).all()
         data["pastoral_notes"] = [_note(n, user) | {"can_edit": None} for n in notes]
+    # ADR-019: giving only when the exporter may see individual giving.
+    included_giving = can_church(user, "finance.view_individual")
+    if included_giving:
+        from app.models import Collection
+
+        gifts = db.session.scalars(
+            select(Collection)
+            .where(Collection.member_id == member.id, Collection.status == "verified")
+            .order_by(Collection.date)
+        ).all()
+        data["giving"] = [
+            {
+                "date": c.date.isoformat(),
+                "type": c.type,
+                "amount_cents": c.amount_cents,
+                "method": c.method,
+            }
+            for c in gifts
+        ]
     data["exported_at"] = utcnow().isoformat()
     data["exported_by"] = user.display_name
     audit.record(
-        "member.exported", "member", member.id, after={"pastoral_notes_included": included_notes}
+        "member.exported",
+        "member",
+        member.id,
+        after={"pastoral_notes_included": included_notes, "giving_included": included_giving},
     )
     db.session.commit()
     resp = make_response(json.dumps(data, indent=2, ensure_ascii=False))

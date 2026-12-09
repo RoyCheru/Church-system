@@ -269,8 +269,18 @@ def upcoming_events(ctx: Context) -> dict[str, Any]:
 
 
 def finance_month(ctx: Context) -> dict[str, Any]:
-    # R-31: collections arrive in Phase 9.
-    return {"month": mx.month_start(ctx.today).isoformat(), "available": False, "total_cents": None}
+    from app.finance.service import summary
+
+    s = summary(mx.month_start(ctx.today))
+    return {
+        "month": mx.month_start(ctx.today).isoformat(),
+        "available": True,
+        "total_cents": s["total_cents"],
+        "change_percent": s["change_percent"],
+        "previous_month": s["previous_month"],
+        "pending_cents": s["pending_cents"],
+        "by_type": s["by_type"],
+    }
 
 
 def meeting_attendance(ctx: Context) -> dict[str, Any]:
