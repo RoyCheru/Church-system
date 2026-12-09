@@ -699,3 +699,10 @@ def test_anonymising_closes_followups_and_clears_notes(client: FlaskClient, auth
     assert (f.status, f.closed_reason, f.detail) == ("closed", "dismissed", {})
     log = db.session.scalar(select(FollowupLog).where(FollowupLog.followup_id == f.id))
     assert log is not None and log.note is None
+
+
+def test_member_detail_counts_visits(client: FlaskClient, auth: Auth) -> None:
+    w = scenario()
+    h = auth(make_user("secretary", with_member=False))
+    body = client.get(f"/api/v1/members/{w.people['v_two'].id}", headers=h).get_json()
+    assert body["visits"] == 2
