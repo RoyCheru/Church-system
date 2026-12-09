@@ -1,6 +1,6 @@
 # Phase 9: Finance
 
-Status: built, awaiting approval · Started 2026-12-09
+Status: ✅ approved 2026-12-09 · Started 2026-12-09
 
 ## Goal
 Every collection is recorded by one person and confirmed by a second, named person before it counts. The Bishop sees monthly totals by type with the trend. A member's giving shows on their profile, with a yearly statement PDF, only for those allowed, and every look at it is logged. Finance records are never deleted, every change is audited, and the Super Admin and department leaders can't reach any of it.
