@@ -77,7 +77,7 @@ test("Bishop: change a rule threshold in settings (R-39)", async ({ page }) => {
   await row.getByLabel("Number of Sundays").fill("2");
   await row.getByRole("button", { name: "Save" }).click();
   await expect(row.getByText("Notify the pastor when a visitor misses 2 Sundays")).toBeVisible();
-  await expect(rules.getByRole("switch", { name: "Birthday SMS" })).toBeVisible();
+  await expect(rules.getByRole("switch", { name: "Birthday SMS", exact: true })).toBeVisible();
 });
 
 test("Usher: no visitors list", async ({ page }) => {

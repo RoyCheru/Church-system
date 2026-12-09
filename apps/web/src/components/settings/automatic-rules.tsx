@@ -79,14 +79,36 @@ const RULES: Rule[] = [
     describe: () => "Monday after their first visit",
     switchKey: "welcome_visitor_sms",
     group: "auto_messages",
-    note: "Starts when SMS messaging is set up",
   },
   {
     title: "Birthday SMS",
     describe: () => "On the morning of each member’s birthday",
     switchKey: "birthday_sms",
     group: "auto_messages",
-    note: "Starts when SMS messaging is set up",
+  },
+  {
+    title: "Children’s birthday SMS",
+    describe: () => "To the parent or guardian, on the child’s birthday",
+    switchKey: "child_birthday_sms",
+    group: "auto_messages",
+  },
+  {
+    title: "“We missed you” SMS",
+    describe: () => "Once, when a member is marked absent for follow-up",
+    switchKey: "we_missed_you_sms",
+    group: "auto_messages",
+  },
+  {
+    title: "Event reminders",
+    describe: () => "Sent at the reminder time chosen on each event",
+    switchKey: "event_reminders",
+    group: "auto_messages",
+  },
+  {
+    title: "Monday summary by SMS",
+    describe: () => "The 8:00 am follow-up summary, also by SMS to those who get alerts",
+    switchKey: "digest_sms",
+    group: "auto_messages",
   },
 ];
 

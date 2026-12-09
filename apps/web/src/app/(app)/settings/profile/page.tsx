@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
 import type { ChurchSettings, ServiceTime } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { centsToShillings, shillingsToCents } from "@/lib/messages/format";
 import { qk, useChurchSettings } from "@/lib/queries";
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -24,13 +25,21 @@ function ProfileForm({ initial }: { initial: ChurchSettings }) {
   const [name, setName] = useState(initial.name);
   const [branch, setBranch] = useState(initial.branch ?? "");
   const [location, setLocation] = useState(initial.location ?? "");
-  const [sender, setSender] = useState(initial.sms_sender_id ?? "");
+  const [phone, setPhone] = useState(initial.sms_phone_number ?? "");
+  const [rate, setRate] = useState(centsToShillings(initial.sms_rate_cents));
   const [times, setTimes] = useState<ServiceTime[]>(initial.service_times);
   const save = useMutation({
     mutationFn: () =>
       api<ChurchSettings>("/api/v1/settings", {
         method: "PATCH",
-        json: { name, branch, location, sms_sender_id: sender, service_times: times },
+        json: {
+          name,
+          branch,
+          location,
+          sms_phone_number: phone.trim(),
+          sms_rate_cents: shillingsToCents(rate),
+          service_times: times,
+        },
       }),
     onSuccess: (data) => {
       qc.setQueryData(qk.settings, data);
@@ -62,17 +71,38 @@ function ProfileForm({ initial }: { initial: ChurchSettings }) {
             <TextInput {...p} value={location} onChange={(e) => setLocation(e.target.value)} />
           )}
         </Field>
+      </SectionCard>
+      <SectionCard
+        title="SMS"
+        subtitle="Messages are sent from the church phone, so they show its number."
+      >
         <Field
-          label="SMS sender name"
-          hint="Up to 11 letters or numbers, as registered with Africa's Talking."
-          error={err?.fields.sms_sender_id}
+          label="Church phone number"
+          hint="Shown as “Sending via church phone”. Leave empty to use the number the phone reports."
+          error={err?.fields.sms_phone_number}
         >
           {(p) => (
             <TextInput
               {...p}
-              maxLength={11}
-              value={sender}
-              onChange={(e) => setSender(e.target.value.toUpperCase())}
+              type="tel"
+              inputMode="tel"
+              placeholder="0712 345 678"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label="Cost per SMS (KES)"
+          hint="Your SMS bundle price per message, for the cost estimate. 0 if not known."
+          error={err?.fields.sms_rate_cents}
+        >
+          {(p) => (
+            <TextInput
+              {...p}
+              inputMode="decimal"
+              value={rate}
+              onChange={(e) => setRate(e.target.value.replace(/[^0-9.]/g, ""))}
             />
           )}
         </Field>

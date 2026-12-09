@@ -19,6 +19,7 @@ import { LogoutButton } from "@/components/church/logout-button";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { canViewRoleAdmin } from "@/lib/auth/permissions";
 import { useChurchSettings, useRoles, useUsers } from "@/lib/queries";
+import { formatPhone } from "@/lib/phone";
 import { initials } from "@/lib/text";
 
 const SHORT_SUMMARY: Record<string, string> = {
@@ -73,9 +74,10 @@ export default function SettingsPage() {
               {s?.service_times[0] &&
                 ` · ${s.service_times.map((t) => `${t.weekday.slice(0, 1).toUpperCase()}${t.weekday.slice(1)}s ${formatTime(t.time)}`).join(", ")}`}
             </p>
-            {s?.sms_sender_id && (
+            {s?.sms_phone_number && (
               <p className="text-muted-foreground text-base">
-                SMS sender name: <strong className="text-foreground">{s.sms_sender_id}</strong>
+                Sending SMS via church phone:{" "}
+                <strong className="text-foreground">{formatPhone(s.sms_phone_number)}</strong>
               </p>
             )}
           </div>

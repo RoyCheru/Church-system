@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Field, FormError, Notice, SelectInput, TextInput } from "@/components/church/form";
@@ -15,6 +16,8 @@ import { eventParts, monthName } from "@/lib/dashboard/format";
 import { dk, useEvents } from "@/lib/dashboard/queries";
 import type { EventItem, EventList } from "@/lib/dashboard/types";
 import { monthGrid, nairobiToday, shiftMonth } from "@/lib/events/calendar";
+import { useAuth } from "@/lib/auth/auth-provider";
+import { hasAny } from "@/lib/auth/permissions";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -129,6 +132,8 @@ function reminderLine(e: EventItem): string {
 }
 
 function EventCard({ e, onEdit }: { e: EventItem; onEdit: () => void }) {
+  const { me } = useAuth();
+  const canSeeMessages = hasAny(me, ["messages.send"]);
   const qc = useQueryClient();
   const p = eventParts(e.starts_at, e.ends_at);
   const [error, setError] = useState<string | null>(null);
@@ -204,6 +209,14 @@ function EventCard({ e, onEdit }: { e: EventItem; onEdit: () => void }) {
             >
               Cancel
             </button>
+          )}
+          {e.reminder.status === "sent" && e.reminder.message_id && canSeeMessages && (
+            <Link
+              href={`/messages/${e.reminder.message_id}`}
+              className="min-h-12 content-center px-2 underline underline-offset-4"
+            >
+              View delivery
+            </Link>
           )}
         </div>
       ) : (

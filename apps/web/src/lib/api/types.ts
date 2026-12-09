@@ -59,6 +59,7 @@ export type ChurchSettings = {
   timezone: string;
   sms_sender_id: string | null;
   sms_rate_cents: number;
+  sms_phone_number: string | null;
   service_times: ServiceTime[];
   rules: Record<string, number | boolean>;
   auto_messages: Record<string, boolean>;

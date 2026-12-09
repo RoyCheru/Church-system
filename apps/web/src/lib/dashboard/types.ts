@@ -23,6 +23,7 @@ export type EventItem = {
     status: "none" | "scheduled" | "sent";
     scheduled_for: string | null;
     sent_at: string | null;
+    message_id?: string | null;
   };
   can_manage: boolean;
 };
