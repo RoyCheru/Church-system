@@ -1,6 +1,6 @@
 # Phase 7: Follow-up engine and visitor lifecycle
 
-Status: awaiting owner review · Started 2026-12-08 · Built 2026-12-09
+Status: approved 2026-12-09 · Started 2026-12-08 · Built 2026-12-09
 
 ## Goal
 Nobody slips through the cracks. Each night the job runner looks at attendance and opens a follow-up when a visitor hasn't come back, a member has missed Sundays, a team member has missed meetings, or a regular visitor is ready to become a member. The right people are told in the app (and every Monday at 08:00 in a digest). They call, text or visit, log what happened, and the follow-up closes; it also closes on its own when the person comes back. Members who stop coming for 8 weeks are marked inactive and become active again the next time they attend. Membership is always confirmed by a person.
