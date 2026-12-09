@@ -29,9 +29,8 @@ EARLY = {"bishop", *LEADERS}  # attendance.mark_early_arrival
 MEETINGS = {"bishop", *LEADERS}  # meetings.manage / meetings.take_register
 DASH = {"bishop", "secretary", *LEADERS}  # dashboard.*, events.manage (R-33), reports.*
 FOLLOWUPS = {"bishop", "secretary", *LEADERS}  # followups.view / .manage; visitors.manage
-SENDERS = {"bishop", "secretary"}
+SENDERS = {"bishop", "secretary"}  # messages.send / messages.templates.manage, church scope
 FIN_ANY = {"bishop", "treasurer"}  # finance.record / verify / view_totals (church scope)
-  # messages.send / messages.templates.manage, church scope
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
