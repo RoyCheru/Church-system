@@ -152,9 +152,9 @@ Seed changes:
 `users.member_id` is required for every user except holders of the Super Admin role (optional for them). Enforced in the user service on create/update and on role assignment; tested.
 
 ## ADR-021 — Consent status
-**Date:** 2026-12-04 · **Status:** accepted (Q-06); final messaging rule open (Q-15)
+**Date:** 2026-12-04 · **Status:** accepted (Q-06; messaging rule R-42, 2026-12-09)
 
-`members.consent_status` = `pending` / `given` / `withdrawn`, plus `consent_given_at`, `consent_method` (form / verbal / paper / app) and `consent_recorded_by`. Imported members start `pending`. Consent is captured through the contact-update form or recorded verbally by the Secretary. Every SMS ends with a short opt-out line. Church-scope dashboards show a "consent pending" count.
+`members.consent_status` = `pending` / `given` / `withdrawn`, plus `consent_given_at`, `consent_method` (form / verbal / paper / app) and `consent_recorded_by`. Imported members start `pending`. Consent is captured through the contact-update form or recorded verbally by the Secretary. Every SMS ends with a short opt-out line. Church-scope dashboards show a "consent pending" count. **R-42:** `pending` members receive SMS (with the opt-out line); `withdrawn` consent and `sms_opt_out` are never messaged.
 
 ## ADR-022 — Check-ins are voided, never deleted
 **Date:** 2026-12-04 · **Status:** accepted (Q-13); supersedes "undo" wording in ADR-007
@@ -399,3 +399,17 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Date:** 2026-12-08 · **Status:** accepted (Phase 7, approved 2026-12-09)
 
 **Decision.** A `member` with no Sunday check-in and no Present/Late meeting mark (R-38) for `inactive_after_weeks` weeks, who joined at least that long ago, is set to `inactive` by the follow-up run, audited as `member.marked_inactive` with no actor. Their next live Sunday check-in or Present/Late meeting mark sets them back to `member` (or to `visitor` if they came in as a visitor and were never confirmed, i.e. no `became_member_at` but a `first_visit_date`), audited as `member.reactivated`. The rule runs after the follow-up rules, so someone who stops coming gets an absence follow-up first and it stays open. This applies to people marked inactive by hand too. Visitors are never marked inactive; their absence is handled by `visitor_not_returned`. The rule can be switched off in settings.
+
+## ADR-046 — SMS through SMS Gateway for Android
+**Date:** 2026-12-09 · **Status:** proposed (Phase 8, R-40)
+
+**Decision.** SMS goes out through a church Android phone running SMS Gateway for Android (open source) in Cloud Server mode (`https://api.sms-gate.app/3rdparty/v1`, Basic auth). It sits behind `SmsProvider` (`send`, `status`, `device`), chosen by `SMS_PROVIDER` = `android` / `mock` / `africastalking` (a documented stub until the church pays for Africa's Talking). Delivery reports arrive by signed webhook (HMAC-SHA256 of body + `X-Timestamp`, key from the app); a poll covers missed reports. The phone's `lastSeen` is the health signal.
+
+**Consequences.** No sender ID or credit balance: messages show the phone's number and cost is the bundle rate from settings. Sending depends on one phone being on, charged and online, so the app shows its health and refuses "Send now" when it is quiet. Carrier limits on a SIM apply (often 30-200 SMS an hour); the setup guide covers testing them.
+
+## ADR-047 — Sending pipeline: one message per person, idempotent, paced by the phone
+**Date:** 2026-12-09 · **Status:** proposed (Phase 8, R-41)
+
+**Decision.** A message's audience is resolved into `message_recipients` (unique per message and member). Each recipient becomes one gateway message whose id is the recipient's UUID, so a retried hand-over is refused by the gateway (409) and counted as done: no duplicates across retried ticks (PRD 5.13 AC2). A `messages.dispatch` job on every cron tick claims queued recipients with `FOR UPDATE SKIP LOCKED` in batches and resumes where it stopped; "Send now" also hands over the first batch immediately. Pacing between SMS is the phone's own delay setting (3-5 s) and hourly limit. Statuses only move forward (queued → submitted → sent → delivered, or failed).
+
+**Consequences.** Throughput is bounded by the phone, not the server: about 12-20 SMS a minute, so 400 people take roughly 20-35 minutes. Progress shows from the phone's reports. Automatic messages use the same pipeline with an `auto_key` so each is created once.

@@ -7,7 +7,6 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | # | Question | Working assumption | Needed by |
 |---|---|---|---|
 | Q-02 | Which domain will be bought, and who manages DNS? | Netlify proxy mode for demos until then (ADR-005). | Phase 11 (ideally earlier for staging) |
-| Q-15 | **For the Bishop:** may members whose consent is still `pending` receive SMS (each with an opt-out line), or only after consent is `given`? | They may receive SMS with the opt-out line; `withdrawn` or `sms_opt_out` are never messaged. | Phase 8 |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
 
 ## Resolved
@@ -53,3 +52,6 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-37 | What logging a follow-up does | Decided 2026-12-08: closes it ("Followed up") unless "Keep open"; it also closes when the person returns. | ADR-044 |
 | R-38 | Meetings and the inactive rule | Decided 2026-12-08: Present/Late at a department meeting counts as attendance, like a Sunday. | ADR-045 |
 | R-39 | Q-24 Who changes the automatic rules | Decided 2026-12-09: the Bishop too. New permission `settings.rules` (Bishop by default; migration 0009 adds it to existing Bishop roles) covers rules, automatic-message switches and alert recipients only; the rest of settings stays `settings.manage`. | ADR-023 |
+| R-40 | SMS provider | Decided 2026-12-09: SMS Gateway for Android (cloud mode) for now; Africa's Talking deferred (needs payment), kept as a stub behind the same interface. Messages come from the church phone's number. | ADR-046 |
+| R-41 | Pacing bulk SMS | Decided 2026-12-09: the phone paces (delay 3-5 s, hourly limit); the server hands over in batches per cron tick, resumable and idempotent. | ADR-047 |
+| R-42 | Q-15 SMS to members with pending consent | Decided 2026-12-09: yes, every SMS with the opt-out line; withdrawn or opted-out never. | ADR-021 |
