@@ -198,15 +198,24 @@ SMS through the church Android phone (ADR-046, ADR-047). Every route needs `mess
 
 Jobs: `messages.dispatch` every tick (phone health, due scheduled messages, event reminders, hand-over of `SMS_BATCH_PER_TICK`, polling reports older than 30 min); `messages.auto` daily from 08:00 (welcome, birthdays, child birthdays, "we missed you"); the Monday `followups.digest` also sends the summary by SMS (R-35, switch `digest_sms`). CLI: `flask sms-dispatch`, `flask sms-status`, `flask sms-setup-webhooks`. `GET /events` reminders add `message_id`.
 
-## Finance (Phase 9)
+## Finance (Phase 9) ✅
+Every route needs a `finance.*` permission held at **church** scope (ADR-048). The Super Admin, department leaders, the Secretary and ushers get 403 (PRD AC2). 🔍 = every read writes an audit entry (AC3).
+
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/finance/summary?month=` | `finance.view_totals` |
-| GET | `/collections?month=&type=&status=` | `finance.view_totals` (member names need `finance.view_individual` 🔍) |
-| POST | `/collections` | `finance.record` |
-| PATCH | `/collections/{id}` | `finance.record` (pending only, audited) |
-| POST | `/collections/{id}/verify` · `/reject` | `finance.verify` (≠ counter) |
-| GET | `/members/{id}/giving` · `/members/{id}/giving-statement.pdf` | `finance.view_individual` 🔍 |
+| GET | `/finance/summary?month=YYYY-MM` → verified `total_cents`, `by_type`, `previous_total_cents`, `change_percent`, `pending_cents`/`pending_count`, 6-month `trend` | `finance.view_totals` |
+| GET | `/collections?month=&status=pending_verification\|verified\|rejected\|mine&page=` · GET `/collections/{id}` → entries with type, amount, method/ref, `named`, `member_name` (with `finance.view_individual`, or for that entry's counter/verifier, R-45), counter, verifier, status, reject reason, `can {verify, edit, reject}`. `mine` = waiting for me to verify | `finance.record`, `finance.verify` or `finance.view_totals` |
+| POST | `/collections` `{date, service_id?, type, amount_cents, method: cash\|mpesa, mpesa_ref?, member_id?, verifier_id, note?}` → 201 pending; the verifier is notified. 422 `same_person` if the verifier is the counter, or not an active church-scope `finance.verify` holder; 409 `duplicate_mpesa_ref`; no future dates | `finance.record` |
+| PATCH | `/collections/{id}` (any of the fields above): the counter, while pending (R-44); audited before/after; the (new) verifier is notified; 409 once verified or rejected | the counter |
+| POST | `/collections/{id}/verify`: only the named verifier (R-43), never the counter; 409 if not pending | named verifier |
+| POST | `/collections/{id}/reject` `{reason}`: the named verifier while pending; once verified, a holder of `finance.verify` + `finance.view_totals` (the Bishop) who is not the counter; the counter is notified | as stated |
+| GET | `/finance/options?date=` → verifiers (other church `finance.verify` holders), that day's services, types, me | `finance.record` |
+| GET | `/finance/members?q=` → `{id, name}` only, for named gifts | `finance.record` |
+| GET | `/finance/audit` → collection changes and giving views | `finance.view_totals` |
+| GET | `/members/{id}/giving?year=` → verified gifts: by month, by type, the list, years 🔍 | `finance.view_individual` |
+| GET | `/members/{id}/giving/statement.pdf?year=` 🔍 | `finance.view_individual` |
+
+Also: `GET /audit-logs` hides collection and giving entries from anyone without `finance.view_totals`. The dashboard `finance_month` card has the verified month total, change, by type and pending. `GET /members/{id}/export` includes `giving` only for `finance.view_individual` holders (ADR-019).
 
 ## Forms (Phase 10)
 | Method | Path | Permission |

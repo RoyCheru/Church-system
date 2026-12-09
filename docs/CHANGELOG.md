@@ -4,6 +4,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 9 (2026-12-09)
+- **Finance screen**, as the mockup:
+  - **Month card** (the Bishop): verified total, change vs last month, the bar and totals by type, the amount still awaiting verification, and previous months.
+  - **Record a collection:** date, service, type, amount, Cash or M-Pesa with reference, member for named tithes, counted by (you) and verified by (chosen).
+  - **Waiting for you to verify:** Confirm, or Reject with a reason.
+  - **Entries:** by day, with Verified / Awaiting 2nd counter / Rejected.
+  - **Finance audit log.**
+- **Two people for every collection (ADR-048, R-43):** the counter names the verifier, who is notified. Only that person can confirm. The counter can never verify their own entry; the API and the database both enforce this.
+- **Corrections (R-44):** the counter can edit or re-assign a pending entry, and every change is audited. A verified entry is locked: the Bishop rejects it with a reason and a corrected entry is recorded. Nothing is deleted.
+- **Treasurer (R-45):** records and verifies and sees the entries, but not the monthly totals or the names on others' named gifts.
+- **Member Giving tab** (`finance.view_individual`): the year by month and by type, the gifts, and a statement PDF. Each opening and download is recorded in the audit log.
+- **Private by default:** every finance endpoint needs a church-wide finance permission. The Super Admin and leaders get 403, and collection entries are hidden from the general audit log.
+- **Dashboard:** the finance card shows the verified month total, its change, by type and the amount awaiting verification.
+- **Member export:** includes giving only for those who may see it.
+- **Database:** migration 0011 (`collections`).
+- **Seed:** 11 Sundays of demo collections, including named M-Pesa tithes and one awaiting verification.
+
 ### Added — Phase 8 (2026-12-09)
 - **SMS through the church phone (ADR-046, R-40):** SMS Gateway for Android in cloud mode, behind the `SmsProvider` interface (`SMS_PROVIDER` = `android` / `mock` / `africastalking` stub). Messages come from the phone's number; no sender ID or credits.
 - **Messages screen**, as the mockup:

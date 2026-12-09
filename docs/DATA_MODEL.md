@@ -121,7 +121,7 @@ erDiagram
 ### Finance
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `collections` | 9 | date, service_id, type (tithe/offering/thanksgiving/building_fund/special_seed), amount_cents (> 0), method (cash/mpesa), mpesa_ref (unique when present), member_id, counted_by, verified_by, verified_at, status (pending_verification/verified/rejected), note. **CHECK counted_by ≠ verified_by**; never deleted; edits audited. |
+| `collections` | 9 | date (Nairobi), service_id, type (tithe/offering/thanksgiving/building_fund/special_seed), amount_cents (> 0), method (cash/mpesa), mpesa_ref (required for M-Pesa, none for cash; unique when present), member_id (named gifts), note, counted_by, verified_by (the **named** verifier, R-43), verified_at, status (pending_verification/verified/rejected), reject_reason, rejected_by, rejected_at, timestamps. **CHECK counted_by ≠ verified_by**; CHECKs tie verified_at/rejected fields to the status. Indexes (date), (member_id), (status). Never deleted; every change audited (ADR-048). |
 
 ### Imports
 | Table | Ph | Columns / notes |

@@ -1,6 +1,6 @@
 # Phase 9: Finance
 
-Status: in progress · Started 2026-12-09
+Status: built, awaiting approval · Started 2026-12-09
 
 ## Goal
 Every collection is recorded by one person and confirmed by a second, named person before it counts. The Bishop sees monthly totals by type with the trend. A member's giving shows on their profile, with a yearly statement PDF, only for those allowed, and every look at it is logged. Finance records are never deleted, every change is audited, and the Super Admin and department leaders can't reach any of it.
@@ -95,3 +95,22 @@ Tests prove: the same person can't count and verify; the Super Admin and departm
 
 ## Decisions to record
 ADR-048 (collections verification and access); R-43 to R-45.
+
+## Outcome (2026-12-09)
+Built as planned, with these notes:
+- **M-Pesa references** must look like a real code (8–12 letters and digits). They are stored in capitals and are unique, so the same transaction can't be entered twice.
+- **Future dates** are refused. The service is optional (e.g. a mid-week thanksgiving) but must be on the same date.
+- **Envelope tithes** without a name count in the totals but not on any statement. The statement says so.
+- **Rejected entries** stay visible (struck through) and never count.
+- **On the screen,** rejecting a verified entry sits behind "Something wrong? Reject and re-record", so it isn't pressed by accident.
+- **Already in place:** the Bishop's notification on finance permission changes was built in Phase 1 (ADR-030) and is covered by `test_grants.py`.
+
+Tests:
+- pytest `test_finance.py` (19), covering:
+  - AC1 in the API and the database;
+  - AC2 for the Super Admin, both leader roles, the Secretary, the usher and a department-scoped Treasurer, on all 12 endpoints;
+  - AC3 for the giving read and the statement;
+  - totals, edits, locking, rejection, M-Pesa, the names rule, the export, and hiding finance from the audit log.
+- The permission matrix and the dashboard tests are updated.
+- Vitest: `lib/finance/format.test.ts`.
+- Playwright: `e2e/finance.spec.ts` on desktop and Pixel 7 (the Bishop records, the Treasurer confirms, the Super Admin is kept out).
