@@ -1,6 +1,6 @@
 # Phase 8: Messaging (SMS) and automatic messages
 
-Status: in progress · Started 2026-12-09
+Status: built, awaiting approval · Started 2026-12-09
 
 ## Goal
 The office sends SMS to the church or part of it from the Messages screen, now or later, and sees each message delivered or failed. Messages go out from a church Android phone through SMS Gateway for Android (cloud mode), because Africa's Talking needs payment first. Sending is paced and safe to retry: nobody gets the same SMS twice, opted-out people get nothing, and a phone that has gone quiet stops "Send now" with a clear message. The automatic messages from settings (welcome, birthday, event reminders, "we missed you") start sending.
@@ -123,3 +123,18 @@ A daily job, `messages.auto`, runs after 08:00 Nairobi. Each automatic message h
 
 ## Exit criteria (adapted to R-40)
 Sending to a test audience shows delivered and failed statuses from (signed) gateway webhooks. Retried cron ticks never send twice (test). Opted-out members are never messaged (test). A real send through the church phone is a manual check, following the setup guide.
+
+## Outcome (2026-12-09)
+Built as planned, with these notes:
+- **Sending is church-wide:** every messaging route needs `messages.send` at church scope (Bishop, Secretary). A department-scoped holder gets 403. Leaders messaging their own team is not in the brief (parked in IDEAS).
+- **R-35 done:** the Monday follow-up summary also goes by SMS (switch "Monday summary by SMS", on by default).
+- **Mock provider in development:** hand-overs succeed instantly and show as pending. The tick's poll marks them delivered after 30 minutes. Numbers ending 999 fail, for trying "Resend to failed numbers".
+- **Status endpoint** asks the gateway when its last check is over 2 minutes old, so the badge is right without waiting for a tick.
+- **Not built (by design):** WhatsApp (later phase), sender ID and credit balance (R-40), leader-scoped sending.
+
+Tests:
+- pytest: `test_messaging.py` (AC1–AC3, health, schedule, cancel, resend, audiences, cost, templates, permissions), `test_messaging_auto.py` (automatic messages, Android adapter with fake HTTP, signatures), the digest SMS in `test_followups.py`, and the permission matrix.
+- Vitest: `lib/messages/format.test.ts`.
+- Playwright: `e2e/messages.spec.ts`.
+
+Manual check (needs the phone): follow docs/SMS_GATEWAY_SETUP.md, send to 2–3 staff, and watch Sent → Delivered.

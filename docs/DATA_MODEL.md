@@ -70,7 +70,7 @@ erDiagram
 ### Settings & platform
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `church_settings` | 1 | Singleton (`id = 1`, CHECK). name, branch, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id, sms_rate_cents, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits. |
+| `church_settings` | 1 | Singleton (`id = 1`, CHECK). name, branch, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id (kept for Africa's Talking, unused, R-40), sms_rate_cents (bundle rate, default 0), sms_phone_number, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits. |
 | `audit_logs` | 1 | actor_id → users (nullable for system/cron), action, entity, entity_id, before jsonb, after jsonb, ip, request_id, at. Index (entity, entity_id), (actor_id, at). Append-only. |
 | `notifications` | 1 | user_id, kind, title, body, link, read_at. Index (user_id, read_at). |
 | `jobs` | 4 | kind, `dedupe_key UNIQUE`, run_at, status (pending/running/done/failed), attempts (max 3, backoff), last_error, payload jsonb, locked_at, finished_at. Claimed with `FOR UPDATE SKIP LOCKED`; running jobs older than 10 minutes are retried. Index (status, run_at). |
@@ -135,14 +135,15 @@ erDiagram
 ### Messaging
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `message_templates` | 8 | name, channel, body (variables `{first_name}`, `{event}`, `{date}`), whatsapp_template_id. |
-| `messages` | 8 | channel (sms/whatsapp), audience jsonb, body, template_id, scheduled_for, status (draft/scheduled/sending/sent/failed), created_by, totals jsonb, source (manual/auto:kind). |
-| `message_recipients` | 8 | message_id, member_id, phone (blanked on anonymisation), status (queued/sent/delivered/failed), provider_message_id, failure_reason, cost_cents, `idempotency_key UNIQUE` (message_id + member_id), updated_at. |
+| `message_templates` | 8 | name, body (variables `{first_name}`, `{church}`, `{event}`, `{date}`, `{time}`, `{child_name}`), kind (custom / welcome / birthday / child_birthday / event_reminder / we_missed_you: the text automatic messages use), created_by, timestamps, deleted_at. |
+| `messages` | 8 | channel (sms), title, audience jsonb, body, template_id, status (scheduled/sending/done/cancelled), scheduled_for, started_at, finished_at, source (manual / `auto:kind`), `auto_key UNIQUE` (each automatic message once), event_id, resend_of, rate_cents, created_by, timestamps. Index (status, scheduled_for). |
+| `message_recipients` | 8 | **id = the gateway message id** (ADR-047), message_id, member_id, phone and text (blanked on anonymisation), units, cost_cents, status (queued/submitted/sent/delivered/failed/skipped/cancelled; forward only), skip_reason, failure_reason, attempts, submitted/sent/delivered/failed_at, updated_at. `UNIQUE (message_id, member_id)`. Never deleted. |
+| `sms_gateway_state` | 8 | Singleton: provider, device id/name, phone_number, last_seen_at, checked_at, last_error, stale, alerted_at (one "phone quiet" alert per outage). |
 
 ### Events & forms
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `events` | 6 | title, department_id (null = whole church, RESTRICT), starts_at, ends_at (CHECK after start), venue, description, reminder_status (none/scheduled/sent), reminder_scheduled_for (CHECK set unless none), reminder_requested_by, reminder_sent_at, created_by, timestamps, deleted_at. Indexes (starts_at), (department_id). Phase 8 adds the link to its message. |
+| `events` | 6 | title, department_id (null = whole church, RESTRICT), starts_at, ends_at (CHECK after start), venue, description, reminder_status (none/scheduled/sent), reminder_scheduled_for (CHECK set unless none), reminder_requested_by, reminder_sent_at, created_by, timestamps, deleted_at. Indexes (starts_at), (department_id). reminder_message_id (Phase 8). |
 | `forms` | 10 | title, description, kind (general/contact_update), public_slug (unique), closes_at, created_by, deleted_at. |
 | `form_fields` | 10 | form_id, label, type (short_text/phone/choice/date/number/rating), options jsonb, required, position. |
 | `form_responses` | 10 | form_id, submitted_at, matched_member_id, review_status (pending/approved/rejected/converted), reviewed_by, ip_hash. |
@@ -154,7 +155,7 @@ erDiagram
 | One check-in per member per service | partial unique index on `service_attendance` where not voided |
 | One mark per member per meeting | unique index on `meeting_attendance` |
 | Counter ≠ verifier | CHECK on `collections` + service check |
-| No duplicate sends | unique `message_recipients.idempotency_key` |
+| No duplicate sends | `UNIQUE (message_id, member_id)`; the recipient id is the gateway message id, which the gateway refuses twice (ADR-047) |
 | No duplicate follow-ups | unique `followups.dedupe_key` per absence (ADR-044) |
 | Idempotent jobs | unique `jobs.dedupe_key` |
 

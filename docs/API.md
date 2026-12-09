@@ -178,17 +178,25 @@ Rules and closing follow ups follow ADR-044 and ADR-045. Church scope sees every
 
 `GET /members/{id}` adds `visits` (Sundays present). Jobs: `followups.run` hourly and `followups.digest` weekly from Monday 08:00 (ADR-006); `flask followups-run` runs the rules by hand.
 
-## Messaging (Phase 8)
+## Messaging (Phase 8) ✅
+SMS through the church Android phone (ADR-046, ADR-047). Every route needs `messages.send` held at **church** scope (a department-scoped holder gets 403); templates need `messages.templates.manage`.
+
 | Method | Path | Permission |
 |---|---|---|
-| GET/POST | `/message-templates` · PATCH/DELETE `/{id}` | `messages.templates.manage` |
-| POST | `/messages/preview` (recipient count, units, cost) | `messages.send` |
-| GET/POST | `/messages` · GET `/messages/{id}` | `messages.send` |
-| GET | `/messages/{id}/recipients` | `messages.send` |
-| POST | `/messages/{id}/resend-failed` | `messages.send` |
-| POST | `/messages/{id}/cancel` | `messages.send` |
-| GET | `/messaging/balance` | `messages.send` |
-| POST | `/webhooks/africastalking/delivery` | provider signature/secret |
+| GET | `/message-templates` → defaults are created on first read (one per automatic kind + two everyday ones) | `messages.send` or `messages.templates.manage` |
+| POST | `/message-templates` `{name, body, kind?}` → 201 · PATCH `/{id}` `{name?, body?}` · DELETE `/{id}` (soft) → 204; audited | `messages.templates.manage` |
+| GET | `/messages/audiences` → `{fixed: [{kind, label, count}], departments: [{department_id, parent_id, label, count}]}` | `messages.send` |
+| POST | `/messages/preview` `{audience, body}` → `{people, recipients, skipped: {opted_out, consent_withdrawn, no_phone}, chars, units, unicode, sample, rate_cents, cost_cents}` | `messages.send` |
+| POST | `/messages` `{audience: {kind: everyone\|men\|women\|department\|absentees\|visitors\|custom, department_id?, member_ids?}, body, title?, template_id?, schedule_at?}` → 201 message. Without `schedule_at` the first batch is handed over at once; **409 `phone_offline`** when the phone hasn't checked in for 15 min (schedule instead); 422 `no_recipients`; audited | `messages.send` |
+| GET | `/messages?status=&page=&page_size=` · `/messages/{id}` → title, body, status (scheduled/sending/done/cancelled), source (manual / `auto:kind`), times, `counts {total, queued, submitted, sent, delivered, failed, skipped, cancelled}`, units, cost_cents | `messages.send` |
+| GET | `/messages/{id}/recipients?status=` → name, phone, status, skip/failure reason | `messages.send` |
+| POST | `/messages/{id}/cancel` → stops what isn't handed over yet; 409 when finished | `messages.send` |
+| POST | `/messages/{id}/resend-failed` → 201 a new message (`resend_of`) to the failed people; 409 if none or phone offline | `messages.send` |
+| GET | `/messaging/status` → provider, phone_number, device_name, last_seen_at, healthy, message, last_error, rate_cents (asks the gateway if the last check is over 2 min old) | `messages.send` or `settings.manage` |
+| POST | `/webhooks/sms/android` — gateway events `sms:sent`, `sms:delivered`, `sms:failed`, `sms:received` (STOP opts out), `system:ping`. No login: `X-Signature` = hex HMAC-SHA256(body + `X-Timestamp`, `ANDROID_SMS_SIGNING_KEY`), ±5 min, else 401 | signature |
+| PATCH | `/settings` also takes `sms_phone_number` (E.164; "" clears) and `sms_rate_cents` (bundle rate) | `settings.manage` |
+
+Jobs: `messages.dispatch` every tick (phone health, due scheduled messages, event reminders, hand-over of `SMS_BATCH_PER_TICK`, polling reports older than 30 min); `messages.auto` daily from 08:00 (welcome, birthdays, child birthdays, "we missed you"); the Monday `followups.digest` also sends the summary by SMS (R-35, switch `digest_sms`). CLI: `flask sms-dispatch`, `flask sms-status`, `flask sms-setup-webhooks`. `GET /events` reminders add `message_id`.
 
 ## Finance (Phase 9)
 | Method | Path | Permission |

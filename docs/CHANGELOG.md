@@ -4,6 +4,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 8 (2026-12-09)
+- **SMS through the church phone (ADR-046, R-40):** SMS Gateway for Android in cloud mode, behind the `SmsProvider` interface (`SMS_PROVIDER` = `android` / `mock` / `africastalking` stub). Messages come from the phone's number; no sender ID or credits.
+- **Messages screen**, as the mockup:
+  - "Sending via church phone (07xx…)" with its online state;
+  - audience chips with counts (Everyone, Men, Women, Absentees, Visitors, departments);
+  - template chips, Insert {first_name} / {event}, characters and SMS units;
+  - Schedule for later, recipients, people skipped and why, and an estimated cost;
+  - Recent messages with the delivered / pending / failed bar and "120 of 412 sent" progress.
+- **Message page:** everyone and their status with failure reasons, **Resend to failed numbers**, Cancel / stop the rest. **Templates page** to add, edit and delete.
+- **Sending pipeline (ADR-047, R-41):** one SMS per person, handed to the gateway in batches on each cron tick (the first batch at once). It resumes after an interruption and never sends anyone the same SMS twice. The phone paces sending (3–5 s apart, hourly limit).
+- **Delivery reports:** a signed webhook marks each person sent, delivered or failed. Reports that never arrive are fetched after 30 minutes.
+- **Phone health:** if the phone hasn't checked in for 15 minutes, Messages shows a warning, "Send now" is refused (scheduling still works) and admins and senders get one notification.
+- **Opt-out (ADR-021, R-42):** every SMS ends with "Reply STOP to opt out." A STOP reply opts the person out. Opted-out, consent-withdrawn and phoneless people are skipped. Members with pending consent do receive SMS.
+- **Automatic messages:** welcome (the Monday after a first visit), birthdays, children's birthdays to the parent (off by default), event reminders at their scheduled time, and "we missed you" once per absence follow-up (off by default). The Monday 08:00 follow-up summary also goes by SMS to those who get alerts (R-35). All are switched in Settings → Automatic rules; their texts are editable templates.
+- **Settings:** church phone number and cost per SMS replace the SMS sender name.
+- **Setup guide:** `docs/SMS_GATEWAY_SETUP.md` (SIM and bundle, battery, Wi-Fi and charging, pacing, webhooks, testing bulk limits).
+- **Database:** migration 0010 (`message_templates`, `messages`, `message_recipients`, `sms_gateway_state`, `church_settings.sms_phone_number`, `events.reminder_message_id`). Anonymising a member blanks their message phone and text.
+
 ### Added — Phase 7 (2026-12-09)
 - **Follow-up rules (ADR-044):** run every hour by the cron tick. Thresholds and on/off switches come from settings.
   - A visitor who hasn't come back for 2 Sundays.

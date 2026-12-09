@@ -60,6 +60,8 @@ The tick also runs the follow-up rules every hour and the Monday digest from 08:
 cd apps/api && uv run flask --app wsgi followups-run
 ```
 
+SMS (Phase 8) uses the mock provider in development: messages are "handed over" instantly and shown as pending, then delivered when the tick polls 30 minutes later. To hand over now: `uv run flask --app wsgi sms-dispatch`. Connecting the real church phone: [docs/SMS_GATEWAY_SETUP.md](docs/SMS_GATEWAY_SETUP.md).
+
 ### Creating real accounts (production)
 ```bash
 flask --app wsgi sync-permissions
