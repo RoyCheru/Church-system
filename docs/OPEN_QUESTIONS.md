@@ -58,3 +58,6 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-43 | Who verifies a collection | Decided 2026-12-09: the counter names the verifier; only they confirm or reject and are notified; the counter may re-assign while pending. | ADR-048 |
 | R-44 | Correcting collections | Decided 2026-12-09: the counter edits while pending (still needs verifying); verified is locked; the Bishop rejects with a reason and a corrected entry is recorded. Never deleted. | ADR-048 |
 | R-45 | What the Treasurer sees | Decided 2026-12-09: record form and entries with amounts, no monthly totals; named-tithe names only with `finance.view_individual` (or as that entry's counter/verifier). | ADR-048 |
+| R-46 | Department interest on forms | Decided 2026-12-09: approval doesn't add anyone; the department's leaders are notified and decide. | ADR-049 |
+| R-47 | Approving contact updates | Decided 2026-12-09: per change (old → new), all ticked by default; untick and approve the rest. | ADR-049 |
+| R-48 | SMS consent on contact forms | Decided 2026-12-09: a built-in, non-removable Yes/No question; Yes records consent (method form), No opts out, on approval. | ADR-021, ADR-049 |
