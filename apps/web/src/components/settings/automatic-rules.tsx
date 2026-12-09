@@ -253,7 +253,7 @@ function Recipients({ s }: { s: ChurchSettings }) {
 export function AutomaticRulesCard() {
   const { me } = useAuth();
   const settings = useChurchSettings();
-  const canEdit = hasAny(me, ["settings.manage"]);
+  const canEdit = hasAny(me, ["settings.manage", "settings.rules"]); // R-39
   const s = settings.data;
   if (!s) return null;
   return (

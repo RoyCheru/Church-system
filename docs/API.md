@@ -173,8 +173,8 @@ Rules and closing follow ups follow ADR-044 and ADR-045. Church scope sees every
 | POST | `/followups/{id}/dismiss` `{note?}`; 409 when closed; audited | as above |
 | GET | `/members/{id}/followups` (latest 20, with logs) | `followups.view` + `members.view` for the member |
 | GET | `/visitors?filter=need\|attending\|followed\|all` → `{window, counts, items, rule, alert}`: visitors seen in the last 6 Sundays or with an open follow-up; visits, the Sunday strip, first visit, inviter, last log; `alert` = the caller's latest Monday digest | `visitors.manage` (church) or `followups.view` (a leader: visitors invited by their people); ushers 403 |
-| GET | `/settings/alert-recipients/options` → who can receive alerts (ADR-023) | `settings.manage` |
-| PATCH | `/settings` now also takes `rules` (thresholds and `*_on` switches), `auto_messages` and `alert_recipients`; only the keys sent change | `settings.manage` |
+| GET | `/settings/alert-recipients/options` → who can receive alerts (ADR-023) | `settings.manage` or `settings.rules` |
+| PATCH | `/settings` now also takes `rules` (thresholds and `*_on` switches), `auto_messages` and `alert_recipients`; only the keys sent change | `settings.manage`; or `settings.rules` (the Bishop, R-39) for those three keys only, any other key → 403 |
 
 `GET /members/{id}` adds `visits` (Sundays present). Jobs: `followups.run` hourly and `followups.digest` weekly from Monday 08:00 (ADR-006); `flask followups-run` runs the rules by hand.
 

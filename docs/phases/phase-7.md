@@ -90,5 +90,5 @@ All of the plan is built. `make check` is green (337 API tests, 96 web tests). M
 - **Navigation:** "Follow-up" opens the follow-up list; Visitors is reached from there, from the dashboard's New visitors card and from the alerts.
 - **Call and SMS** open the phone's dialler and messages app. Sending SMS from the app comes in Phase 8.
 - **Dev data:** the seed opened 4 follow-ups on the dev database. The browser test logs a call with "Keep open" each time it runs, so the data stays usable.
-- **Q-24 (new):** only the Super Admin can change the rules today.
+- **Q-24 → R-39 (2026-12-09):** the Bishop changes the automatic rules too. A new permission `settings.rules` (Bishop by default, migration 0009 for existing databases) covers the rules, the automatic-message switches and alert recipients only. Church profile, service times, SMS sender and import limits stay with `settings.manage`.
 

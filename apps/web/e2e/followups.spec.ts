@@ -59,8 +59,8 @@ test("Secretary: visitors, log a follow-up, the follow-up list", async ({ page }
   await expect(page).toHaveURL(/status=closed/);
 });
 
-test("Super Admin: change a rule threshold in settings", async ({ page }) => {
-  await login(page, "admin@demo.bhma.test");
+test("Bishop: change a rule threshold in settings (R-39)", async ({ page }) => {
+  await login(page, "bishop@demo.bhma.test");
   await page.goto("/settings");
   const rules = page.getByRole("region", { name: "Automatic rules" });
   await expect(rules.getByRole("heading", { name: "Automatic rules" })).toBeVisible();

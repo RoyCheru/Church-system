@@ -131,7 +131,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Settings",
     href: "/settings",
     icon: Settings,
-    anyOf: ["settings.manage", "roles.manage"],
+    anyOf: ["settings.manage", "settings.rules", "roles.manage"],
     phase: 1,
     custom: canViewRoleAdmin,
   },

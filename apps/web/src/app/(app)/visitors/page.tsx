@@ -77,7 +77,7 @@ function VisitorsBody() {
   const data = q.data;
   const canLog = hasAny(me, ["followups.manage"]);
   const canConfirm = hasAny(me, ["members.approve_membership"]);
-  const canSettings = hasAny(me, ["settings.manage"]);
+  const canSettings = hasAny(me, ["settings.manage", "settings.rules"]);
   const latest = data?.window[data.window.length - 1] ?? null;
 
   const subtitle = data

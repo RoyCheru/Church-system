@@ -706,3 +706,23 @@ def test_member_detail_counts_visits(client: FlaskClient, auth: Auth) -> None:
     h = auth(make_user("secretary", with_member=False))
     body = client.get(f"/api/v1/members/{w.people['v_two'].id}", headers=h).get_json()
     assert body["visits"] == 2
+
+
+def test_bishop_changes_rules_but_not_other_settings(client: FlaskClient, auth: Auth) -> None:
+    """R-39: ``settings.rules`` covers the automatic rules only."""
+    bishop = auth(make_user("bishop", with_member=False))
+    res = client.patch(
+        "/api/v1/settings",
+        json={"rules": {"visitor_missed_sundays": 3}, "auto_messages": {"birthday_sms": False}},
+        headers=bishop,
+    )
+    assert res.status_code == 200
+    assert res.get_json()["rules"]["visitor_missed_sundays"] == 3
+    assert (
+        client.get("/api/v1/settings/alert-recipients/options", headers=bishop).status_code == 200
+    )
+    for body in ({"name": "Another name"}, {"rules": {"inactive_on": False}, "sms_sender_id": "X"}):
+        assert client.patch("/api/v1/settings", json=body, headers=bishop).status_code == 403
+    sec = auth(make_user("secretary", with_member=False))
+    res = client.patch("/api/v1/settings", json={"rules": {"inactive_on": False}}, headers=sec)
+    assert res.status_code == 403

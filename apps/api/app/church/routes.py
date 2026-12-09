@@ -9,8 +9,9 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.audit import service as audit
-from app.common.http import authenticated, parse_body, require
-from app.errors import ApiError
+from app.authz.core import can_church
+from app.common.http import authenticated, current_user, parse_body, require
+from app.errors import ApiError, forbidden
 from app.extensions import db
 from app.models import ChurchSettings, Member, User
 from app.notifications.service import church_holders
@@ -91,6 +92,9 @@ class UpdateSettings(BaseModel):
 
 
 MERGED = ("rules", "auto_messages", "alert_recipients")
+# R-39: holders of ``settings.rules`` (the Bishop by default) change only these; anything else
+# in the body needs ``settings.manage``.
+RULE_KEYS = frozenset(MERGED)
 
 
 def get_settings_row() -> ChurchSettings:
@@ -125,7 +129,7 @@ def get_settings() -> dict[str, Any]:
 
 
 @bp.get("/alert-recipients/options")
-@require("settings.manage")
+@require("settings.manage", "settings.rules")
 def alert_recipient_options() -> dict[str, Any]:
     """Who can receive follow-up alerts: church-wide ``followups.manage`` holders (ADR-023)."""
     ids = church_holders("followups.manage")
@@ -139,9 +143,14 @@ def alert_recipient_options() -> dict[str, Any]:
 
 
 @bp.patch("")
-@require("settings.manage")
+@require("settings.manage", "settings.rules")
 def update_settings() -> dict[str, Any]:
     body = parse_body(UpdateSettings)
+    user = current_user()
+    if not can_church(user, "settings.manage") and (
+        not can_church(user, "settings.rules") or set(body.model_fields_set) - RULE_KEYS
+    ):
+        raise forbidden()
     row = get_settings_row()
     before = serialise(row)
     data = body.model_dump(exclude_unset=True, mode="json")

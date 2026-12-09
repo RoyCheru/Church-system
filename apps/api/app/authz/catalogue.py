@@ -54,6 +54,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     P("finance.verify", "Finance", "Verify collections (second counter)"),
     P("finance.grant", "Finance", "Give or remove finance access (Bishop only)"),
     P("settings.manage", "Administration", "Manage church settings"),
+    P("settings.rules", "Administration", "Change automatic rules and who gets alerts"),
     P("roles.manage", "Administration", "Manage users & roles"),
     P("audit.view", "Administration", "View the audit log"),
 )

@@ -34,7 +34,7 @@ FOLLOWUPS = {"bishop", "secretary", *LEADERS}  # followups.view / .manage; visit
 MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/auth/me", ALL),
     ("GET", "/api/v1/settings", ALL),
-    ("PATCH", "/api/v1/settings", {"super_admin"}),
+    ("PATCH", "/api/v1/settings", {"super_admin", "bishop"}),  # Bishop: rules only (R-39)
     ("GET", "/api/v1/notifications", ALL),
     ("GET", "/api/v1/users", ROLE_ADMIN_VIEW),
     ("GET", "/api/v1/users/{other}", ROLE_ADMIN_VIEW),
@@ -141,7 +141,7 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("POST", "/api/v1/followups/{missing}/dismiss", FOLLOWUPS),
     ("GET", "/api/v1/members/{member}/followups", FOLLOWUPS),
     ("GET", "/api/v1/visitors", FOLLOWUPS),
-    ("GET", "/api/v1/settings/alert-recipients/options", {"super_admin"}),
+    ("GET", "/api/v1/settings/alert-recipients/options", {"super_admin", "bishop"}),
 ]
 
 

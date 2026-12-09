@@ -17,8 +17,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 - **Visitors screen**, as the mockup: Need follow-up / Attending / Followed up / All, visits, the last 6 Sundays, first visit, who invited them, Call, SMS and Log follow-up.
 - **Follow-up list:** open and closed follow-ups by kind, with "Log follow-up" and "Confirm membership".
 - **Profiles:** "Visitor · 2nd visit", and the member's follow-ups with their notes.
-- **Settings > Automatic rules:** switches and numbers for each rule, the welcome and birthday SMS switches (sent from Phase 8), and who gets alerts.
-- **Database:** migration 0008 (`followups`, `followup_logs`).
+- **Settings > Automatic rules:** switches and numbers for each rule, the welcome and birthday SMS switches (sent from Phase 8), and who gets alerts. The Bishop can change them through the new `settings.rules` permission (R-39); the rest of settings stays with `settings.manage`.
+- **Database:** migration 0008 (`followups`, `followup_logs`); 0009 gives existing Bishop roles `settings.rules`.
 - **Seed:** the demo seed runs the rules once.
 
 ### Changed — Phase 7
