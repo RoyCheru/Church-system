@@ -31,6 +31,7 @@ DASH = {"bishop", "secretary", *LEADERS}  # dashboard.*, events.manage (R-33), r
 FOLLOWUPS = {"bishop", "secretary", *LEADERS}  # followups.view / .manage; visitors.manage
 SENDERS = {"bishop", "secretary"}  # messages.send / messages.templates.manage, church scope
 FIN_ANY = {"bishop", "treasurer"}  # finance.record / verify / view_totals (church scope)
+FORMS = {"bishop", "secretary"}  # forms.manage (+ members.edit to review), church scope
 
 # (method, path template, roles allowed past the permission check)
 MATRIX: list[tuple[str, str, set[str]]] = [
@@ -171,6 +172,20 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/finance/audit", {"bishop"}),
     ("GET", "/api/v1/members/{member}/giving", {"bishop"}),
     ("GET", "/api/v1/members/{member}/giving/statement.pdf", {"bishop"}),
+    # Phase 10: forms (ADR-049). The public form routes need no login and are tested apart.
+    ("GET", "/api/v1/forms", FORMS),
+    ("POST", "/api/v1/forms", FORMS),
+    ("GET", "/api/v1/forms/{missing}", FORMS),
+    ("PATCH", "/api/v1/forms/{missing}", FORMS),
+    ("DELETE", "/api/v1/forms/{missing}", FORMS),
+    ("GET", "/api/v1/forms/{missing}/qr.png", FORMS),
+    ("GET", "/api/v1/forms/{missing}/responses", FORMS),
+    ("GET", "/api/v1/forms/{missing}/responses.xlsx", FORMS),
+    ("GET", "/api/v1/form-responses/{missing}", FORMS),
+    ("POST", "/api/v1/form-responses/{missing}/approve", FORMS),
+    ("POST", "/api/v1/form-responses/{missing}/reject", FORMS),
+    ("POST", "/api/v1/form-responses/{missing}/convert", FORMS),
+    ("GET", "/api/v1/members/{member}/form-responses", FORMS),
 ]
 
 

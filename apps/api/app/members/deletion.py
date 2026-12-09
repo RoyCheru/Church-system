@@ -23,6 +23,8 @@ from app.models import (
     DeletionRequest,
     DepartmentLeader,
     DepartmentMember,
+    FormAnswer,
+    FormResponse,
     HouseholdMember,
     ImportRow,
     Member,
@@ -135,7 +137,14 @@ def anonymise(member: Member, actor: User, request_id: uuid.UUID) -> None:
         .where(MessageRecipient.member_id == member.id)
         .values(phone=None, text=None)
     )
-    # Later phases add: form answers (10), import raw rows/crops (3).
+    # Form answers: what they wrote goes; the responses stay as unlinked counts (ADR-049).
+    their_responses = select(FormResponse.id).where(FormResponse.matched_member_id == member.id)
+    db.session.execute(delete(FormAnswer).where(FormAnswer.response_id.in_(their_responses)))
+    db.session.execute(
+        update(FormResponse)
+        .where(FormResponse.matched_member_id == member.id)
+        .values(phone=None, ip_hash=None, applied=None, review_note=None, matched_member_id=None)
+    )
 
     member.full_name = REMOVED_NAME
     member.name_normalised = REMOVED_NAME.lower()

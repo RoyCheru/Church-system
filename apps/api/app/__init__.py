@@ -90,6 +90,8 @@ def create_app(settings: Settings | None = None) -> Flask:
     from app.events.routes import bp as events_bp
     from app.finance.routes import bp as finance_bp
     from app.followups.routes import bp as followups_bp
+    from app.forms.routes import bp as forms_bp
+    from app.forms.routes import public_bp as public_forms_bp
     from app.health import bp as health_bp
     from app.households.routes import bp as households_bp
     from app.imports.files import bp as files_bp
@@ -126,6 +128,8 @@ def create_app(settings: Settings | None = None) -> Flask:
         followups_bp,
         messaging_bp,
         finance_bp,
+        forms_bp,
+        public_forms_bp,
         reports_bp,
         cron_bp,
     ):

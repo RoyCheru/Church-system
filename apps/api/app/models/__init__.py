@@ -4,6 +4,7 @@ from app.models.attendance import Job, Service, ServiceAttendance
 from app.models.events import Event
 from app.models.finance import Collection
 from app.models.followups import Followup, FollowupLog
+from app.models.forms import Form, FormAnswer, FormField, FormResponse
 from app.models.identity import (
     AuthSession,
     BishopHandover,
@@ -48,6 +49,10 @@ __all__ = [
     "Event",
     "Followup",
     "FollowupLog",
+    "Form",
+    "FormAnswer",
+    "FormField",
+    "FormResponse",
     "Household",
     "HouseholdMember",
     "ImportBatch",

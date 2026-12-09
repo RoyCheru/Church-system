@@ -557,6 +557,154 @@ def seed_collections() -> str:
     return f"Seeded {made} collections."
 
 
+def seed_forms() -> str:
+    """Phase 10: the contact-update form (some answers waiting for review), the youth camp
+    registration and a closed feedback form, all built by the Secretary."""
+    from app.forms.service import CONSENT_LABEL, CONSENT_OPTIONS, match
+    from app.models import Form, FormAnswer, FormField, FormResponse
+
+    if db.session.scalar(select(Form.id).limit(1)) is not None:
+        return "Forms already present."
+    secretary = db.session.scalar(select(User).where(User.email == "secretary@demo.bhma.test"))
+    if secretary is None:
+        return "No demo secretary."
+    today = utcnow().astimezone(NAIROBI).date()
+    now = utcnow()
+    rng = random.Random(10)  # noqa: S311 - deterministic demo data
+
+    def form(
+        title: str,
+        kind: str,
+        closes_on: date | None,
+        fields: list[tuple[str, str, bool, str | None, list[str]]],
+        closed: bool = False,
+    ) -> tuple[Form, list[FormField]]:
+        slug = title.lower().replace(" ", "-")[:40] + "-demo"
+        f = Form(
+            title=title,
+            kind=kind,
+            public_slug=slug,
+            closes_on=closes_on,
+            closed_at=now if closed else None,
+            created_by=secretary.id,
+        )
+        db.session.add(f)
+        db.session.flush()
+        made = []
+        for i, (label, type_, required, maps_to, options) in enumerate(fields):
+            ff = FormField(
+                form_id=f.id,
+                label=label,
+                type=type_,
+                required=required,
+                maps_to=maps_to,
+                options=options,
+                position=i,
+                system=maps_to == "consent",
+            )
+            db.session.add(ff)
+            made.append(ff)
+        db.session.flush()
+        return f, made
+
+    def answer(f: Form, fields: list[FormField], values: list[str | None], days_ago: int) -> None:
+        phone = next(
+            (v for ff, v in zip(fields, values, strict=True) if ff.type == "phone" and v), None
+        )
+        status, member_id = match(phone)
+        r = FormResponse(
+            form_id=f.id,
+            submitted_at=now - timedelta(days=days_ago, hours=rng.randint(0, 8)),
+            phone=phone,
+            matched_member_id=member_id,
+            match_status=status,
+            review_status="pending",
+        )
+        db.session.add(r)
+        db.session.flush()
+        for ff, v in zip(fields, values, strict=True):
+            if v is not None:
+                db.session.add(FormAnswer(response_id=r.id, field_id=ff.id, value=v))
+
+    contact, cf = form(
+        "Update your contact details",
+        "contact_update",
+        date(today.year, 12, 31),
+        [
+            ("Full name", "short_text", True, "full_name", []),
+            ("Phone number", "phone", True, "phone", []),
+            ("Location", "short_text", True, "location", []),
+            ("Year of birth", "number", False, "birth_year", []),
+            ("Which department would you like to join?", "choice", False, "department", []),
+            (CONSENT_LABEL, "choice", True, "consent", CONSENT_OPTIONS),
+        ],
+    )
+    known = list(
+        db.session.scalars(
+            select(Member)
+            .where(Member.phone.like("+25472200%"), Member.deleted_at.is_(None))
+            .order_by(Member.phone)
+            .limit(4)
+        )
+    )
+    places = ["Lower Kabete", "Kitsuru", "Gachie", "Ruaka"]
+    for i, m in enumerate(known):
+        answer(
+            contact,
+            cf,
+            [
+                m.full_name,
+                m.phone,
+                places[i],
+                str(m.birth_year) if i % 2 else str((m.birth_year or 1980) + 1),
+                "Praise & Worship" if i == 0 else None,
+                "Yes" if i != 3 else "No",
+            ],
+            i,
+        )
+    answer(
+        contact,
+        cf,
+        ["Grace Wambui", "+254722888111", "Banana Hill", "1994", "Youth", "Yes"],
+        1,
+    )
+    camp, yf = form(
+        "Youth camp registration",
+        "general",
+        date(today.year, 12, 15) if today.day < 15 else today + timedelta(days=6),
+        [
+            ("Full name", "short_text", True, "full_name", []),
+            ("Phone number", "phone", False, "phone", []),
+            ("Age", "number", True, None, []),
+            ("T-shirt size", "choice", True, None, ["S", "M", "L", "XL"]),
+        ],
+    )
+    for i, (name, phone, age, size) in enumerate(
+        [
+            ("Kevin Ochieng", "+254733000101", "16", "M"),
+            ("Faith Njeri", "+254733000102", "15", "S"),
+            ("Brian Kiprop", None, "17", "L"),
+        ]
+    ):
+        answer(camp, yf, [name, phone, age, size], i + 1)
+    feedback, ff = form(
+        "Sunday service feedback",
+        "general",
+        today.replace(day=1) - timedelta(days=1),
+        [
+            ("How was the service?", "rating", True, None, []),
+            ("What blessed you most?", "short_text", False, None, []),
+        ],
+        closed=True,
+    )
+    for i, (stars, note) in enumerate(
+        [("5", "The worship"), ("4", "The sermon on patience"), ("5", None), ("3", "Too long")]
+    ):
+        answer(feedback, ff, [stars, note], 10 + i)
+    db.session.commit()
+    return "Seeded 3 forms."
+
+
 def seed_demo() -> str:
     sync_permissions()
     if db.session.scalar(select(User.id).where(User.email == SUPERADMIN_EMAIL)) is not None:
@@ -571,6 +719,7 @@ def seed_demo() -> str:
                 seed_followups(),
                 seed_messages(),
                 seed_collections(),
+                seed_forms(),
             ]
         )
     rng = random.Random(42)  # noqa: S311 - deterministic demo data
@@ -644,6 +793,7 @@ def seed_demo() -> str:
             seed_followups(),
             seed_messages(),
             seed_collections(),
+            seed_forms(),
         ]
     )
     return (

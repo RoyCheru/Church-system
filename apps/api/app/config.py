@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     # Rate limiting (memory storage: single instance — revisit in Phase 11)
     ratelimit_enabled: bool = True
     login_rate_limit: str = "10 per minute;50 per hour"
+    form_rate_limit: str = "10 per minute;50 per hour"  # public form answers, per IP
 
     # File storage (ADR-004, ADR-016). Mock writes under ``storage_dir`` (dev/test only).
     storage_provider: Literal["mock", "supabase"] = "mock"
