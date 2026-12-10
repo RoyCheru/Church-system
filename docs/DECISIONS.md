@@ -429,7 +429,7 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Consequences.** No silent overwrites from a public link. A shared family phone needs the Secretary to choose who answered. The public endpoint never reveals whether a phone is known.
 
 ## ADR-050 — Outside guests at meetings
-**Date:** 2026-12-10 · **Status:** proposed, built (Phase 10a, R-49; amends ADR-040 / R-29)
+**Date:** 2026-12-10 · **Status:** accepted (Phase 10a, R-49; amends ADR-040 / R-29)
 
 **Decision.** A meeting register may record people who are not in the church records: a `meeting_guests` row with name and an optional note (no phone), added on the phone through the offline outbox (`meeting_guest`, `meeting_guest_remove` on `/sync`, idempotent by client id) under the same lock rule as marks; after the lock only `meetings.manage` with a note. They are shown beside the register's counts and never change attendance rates. They stay out of Members and everything built on it (SMS, follow-ups, dashboards' people, member exports). A church-scope holder of `members.edit` or `visitors.manage` may turn one into a visitor (source `meeting`), which also marks that member present at the meeting. Rows are never deleted; removal is a soft remove, audited.
 

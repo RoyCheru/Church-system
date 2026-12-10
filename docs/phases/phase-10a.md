@@ -1,6 +1,6 @@
 # Phase 10a: Outside guests at meetings
 
-Status: built, awaiting approval · Started 2026-12-10
+Status: ✅ approved 2026-12-10 · Started 2026-12-10
 
 ## Goal
 A meeting register can record someone who is not in the church records and doesn't need to be (a visiting bishop, a guest speaker, a friend of the choir). The register keeps them. Guest search says clearly when nobody matches and offers to add the person as an outside guest.
