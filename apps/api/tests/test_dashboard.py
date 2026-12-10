@@ -33,6 +33,7 @@ BISHOP = [
     "last_sunday",
     "attendance_rate",
     "new_visitors",
+    "absent_last_sunday",  # Phase 10b (R-50 C)
     "monthly_attendance",
     "last_sunday_breakdown",
     "needs_followup",
@@ -46,6 +47,7 @@ LEADER = [
     "last_sunday",
     "attendance_rate",
     "new_visitors",
+    "absent_last_sunday",
     "church_benchmark",
     "meeting_attendance",
     "monthly_attendance",

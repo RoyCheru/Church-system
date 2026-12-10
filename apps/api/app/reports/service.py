@@ -245,10 +245,73 @@ def _by_department(
 # --- one member (PRD 5.11) ------------------------------------------------------------------
 
 
-def member_attendance(member: Member, today: date) -> dict[str, Any]:
+PERIODS = ("month", "3months", "year")
+MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
+
+
+def _month_label(m: date) -> str:
+    return f"{MONTHS[m.month - 1]} {m.year}"
+
+
+def member_period(member: Member, today: date, kind: str, month: date | None) -> dict[str, Any]:
+    """ADR-051: the person's Sundays for a calendar month, the last 3 months or this year."""
+    current = mx.month_start(today)
+    if kind == "3months":
+        start, end = mx.add_months(current, -2), today
+        label = f"{MONTHS[start.month - 1][:3]} \u2013 {MONTHS[today.month - 1][:3]} {today.year}"
+    elif kind == "year":
+        start, end, label = date(today.year, 1, 1), today, str(today.year)
+    else:
+        kind = "month"
+        start = min(mx.month_start(month or today), current)
+        end, label = mx.month_end(start), _month_label(start)
+    out = {
+        "kind": kind,
+        "start": start.isoformat(),
+        "end": min(end, today).isoformat(),
+        "label": label,
+        **mx.person_sundays(member, start, end, today),
+    }
+    if kind == "month":
+        out["prev_month"] = mx.add_months(start, -1).strftime("%Y-%m")
+        out["next_month"] = mx.add_months(start, 1).strftime("%Y-%m") if start < current else None
+    return out
+
+
+def member_trend(member: Member, today: date, months: int = 6) -> list[dict[str, Any]]:
+    current = mx.month_start(today)
+    out = []
+    for i in range(months - 1, -1, -1):
+        m = mx.add_months(current, -i)
+        out.append(
+            {
+                "month": m.strftime("%Y-%m"),
+                "label": MONTHS[m.month - 1][:3],
+                **mx.person_sundays(member, m, mx.month_end(m), today),
+            }
+        )
+    return out
+
+
+def member_attendance(
+    member: Member, today: date, period: str = "month", month: date | None = None
+) -> dict[str, Any]:
     from app.dashboard.widgets import member_year
 
-    first = member.first_visit_date or mx.local_date(member.created_at)
+    first = mx.person_start(member)
     recent = mx.last_sundays(12, today)
     here = {d for _m, d in mx.member_presence([member.id], recent[0], today)} if recent else set()
     grid = [
@@ -294,6 +357,8 @@ def member_attendance(member: Member, today: date) -> dict[str, Any]:
     return {
         "member_id": str(member.id),
         "year": member_year(member.id, today),
+        "period": member_period(member, today, period, month),
+        "trend": member_trend(member, today),
         "last_12": grid,
         "meetings": sorted(
             (

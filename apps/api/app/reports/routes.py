@@ -16,7 +16,7 @@ from app.attendance.services import nairobi_today
 from app.audit import service as audit
 from app.authz.core import CHURCH, can, can_church, scope_for
 from app.common.http import current_user, parse_uuid, require
-from app.errors import forbidden, not_found
+from app.errors import ApiError, forbidden, not_found
 from app.extensions import db
 from app.members.scope import get_member, in_scope
 from app.models import ChurchSettings, Department, User
@@ -153,8 +153,13 @@ def monthly_xlsx() -> Response:
 def member_attendance(member_id: str) -> dict[str, Any]:
     user = current_user()
     m = get_member(user, parse_uuid(member_id))
+    period = request.args.get("period", "month")
+    if period not in rs.PERIODS:
+        raise ApiError(422, "validation_error", "period must be month, 3months or year.")
+    today = nairobi_today()
+    month = rs.as_month(request.args.get("month"), today) if request.args.get("month") else None
     return {
-        **rs.member_attendance(m, nairobi_today()),
+        **rs.member_attendance(m, today, period, month),
         "can_export": in_scope(user, "reports.export", m),
     }
 

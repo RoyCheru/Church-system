@@ -1,10 +1,20 @@
 """Church settings, audit log and in-app notifications."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +45,8 @@ class ChurchSettings(Timestamps, Base):
     alert_recipients: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     retention: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     import_limits: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    # Absence rules count Sundays from here, or earlier Sundays with backfilled data (ADR-052).
+    go_live_date: Mapped[date | None] = mapped_column(Date)
 
 
 class AuditLog(UUIDPk, Base):

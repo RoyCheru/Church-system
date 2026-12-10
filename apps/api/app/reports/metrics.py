@@ -198,6 +198,30 @@ def member_presence(
     return {(mid, day) for mid, day in rows}
 
 
+# --- one person (ADR-051) --------------------------------------------------------------------
+
+
+def person_start(m: Member) -> date:
+    """When a person starts counting: first visit, else joining; earlier if they were present
+    before that (backfilled attendance)."""
+    base = m.first_visit_date or local_date(m.became_member_at or m.created_at)
+    sp = sunday_presence
+    first = db.session.scalar(select(func.min(sp.c.date)).where(sp.c.member_id == m.id))
+    return min(base, first) if first else base
+
+
+def person_sundays(m: Member, start: date, end: date, today: date) -> dict[str, Any]:
+    """ "X of Y Sundays (Z%)": Sundays with a service in [start, end] from the person's start."""
+    begin = max(start, person_start(m))
+    days = sundays(begin, end, today) if begin <= end else []
+    here = {d for _mid, d in member_presence([m.id], begin, min(end, today))} & set(days)
+    return {
+        "present": len(here),
+        "sundays": len(days),
+        "percent": half_up(100 * len(here) / len(days)) if days else None,
+    }
+
+
 # --- rates ----------------------------------------------------------------------------------
 
 

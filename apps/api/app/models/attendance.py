@@ -53,7 +53,7 @@ class ServiceAttendance(Base):
 
     __tablename__ = "service_attendance"
     __table_args__ = (
-        CheckConstraint("method IN ('gate','early_arrival_by_leader')", name="method"),
+        CheckConstraint("method IN ('gate','early_arrival_by_leader','backfill')", name="method"),
         # One live check-in per member per service; a voided one may be followed by a new one.
         Index(
             "uq_service_attendance_live",
@@ -105,3 +105,33 @@ class Job(UUIDPk, Timestamps, Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ServiceAbsenceReason(Base):
+    """Why someone missed a Sunday service (R-50 C, ADR-053). One per service and person."""
+
+    __tablename__ = "service_absence_reasons"
+    __table_args__ = (
+        UniqueConstraint("service_id", "member_id", name="uq_service_absence_reasons_member"),
+        CheckConstraint(
+            "reason IN ('sick','travel','work','family','no_reason','other')", name="reason"
+        ),
+        CheckConstraint(
+            "reason <> 'other' OR length(trim(coalesce(note, ''))) > 0", name="note_for_other"
+        ),
+        Index("ix_service_absence_reasons_member", "member_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    service_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("services.id", ondelete="RESTRICT")
+    )
+    member_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("members.id", ondelete="RESTRICT")
+    )
+    reason: Mapped[str] = mapped_column(String(10))
+    note: Mapped[str | None] = mapped_column(Text)
+    recorded_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

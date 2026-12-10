@@ -15,6 +15,9 @@ DEFAULT_RULES: dict[str, Any] = {
     "inactive_after_weeks": 8,
     "dept_meetings_missed": 3,
     "register_lock_hours": 48,
+    # Phase 10b (R-50): backfill window and who the Absent list includes.
+    "backfill_previous_months": 1,
+    "absent_visitor_weeks": 8,
     # Phase 7: each automatic rule can be switched off (missing = on).
     "visitor_followup_on": True,
     "membership_suggestion_on": True,

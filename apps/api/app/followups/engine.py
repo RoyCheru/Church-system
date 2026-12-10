@@ -23,6 +23,7 @@ from app.common.time import NAIROBI
 from app.extensions import db
 from app.followups import config
 from app.models import (
+    ChurchSettings,
     Department,
     DepartmentMember,
     Followup,
@@ -30,6 +31,7 @@ from app.models import (
     MeetingAttendance,
     Member,
     Service,
+    ServiceAttendance,
 )
 from app.reports.metrics import local_date, sunday_presence
 
@@ -68,6 +70,30 @@ def completed_sundays(today: date) -> list[date]:
         .order_by(Service.date)
     )
     return list(rows)
+
+
+def go_live_date() -> date | None:
+    s = db.session.get(ChurchSettings, 1)
+    return s.go_live_date if s else None
+
+
+def counted_sundays(done: list[date], go_live: date | None) -> list[date]:
+    """ADR-052: absence rules count Sundays from go-live, or earlier ones with backfilled data."""
+    if go_live is None:
+        return done
+    backfilled = set(
+        db.session.scalars(
+            select(Service.date)
+            .join(ServiceAttendance, ServiceAttendance.service_id == Service.id)
+            .where(
+                Service.date < go_live,
+                ServiceAttendance.method == "backfill",
+                ServiceAttendance.voided_at.is_(None),
+            )
+            .distinct()
+        )
+    )
+    return [d for d in done if d >= go_live or d in backfilled]
 
 
 @dataclass(frozen=True)
@@ -402,6 +428,7 @@ def mark_inactive(
     meetings: dict[uuid.UUID, date],
     today: date,
     rules: config.Rules,
+    floor: date | None = None,
 ) -> list[uuid.UUID]:
     """ADR-045: members with no attendance for N weeks who joined at least N weeks ago."""
     if not rules.enabled("inactive"):
@@ -413,6 +440,8 @@ def mark_inactive(
             continue
         days = present.get(p.id, [])
         seen = max([d for d in (days[-1] if days else None, meetings.get(p.id)) if d], default=None)
+        if floor is not None and (seen is None or seen < floor):
+            seen = floor  # nothing before go-live counts as missed (ADR-052)
         if seen is None or seen <= cutoff:
             out.append(p.id)
     if out:
@@ -448,7 +477,9 @@ def run(now: datetime) -> RunResult:
     rules = config.rules()
     ppl = people()
     present = sunday_dates(today)
-    done = completed_sundays(today)
+    go_live = go_live_date()
+    done = counted_sundays(completed_sundays(today), go_live)
+    floor = (done[0] if done else go_live) if go_live else None
 
     closed = _tidy(ppl, present, now)
     candidates = [
@@ -459,12 +490,19 @@ def run(now: datetime) -> RunResult:
     opened = _apply(candidates, now)
     # After the follow-ups: someone who stopped coming gets an absence follow-up before (or
     # as) they are marked inactive; that follow-up stays open.
-    inactive = mark_inactive(ppl, present, last_meeting_present(now), today, rules)
+    inactive = mark_inactive(ppl, present, last_meeting_present(now), today, rules, floor)
     db.session.flush()
     return RunResult(opened, closed, len(inactive))
 
 
 # --- hooks: the person came back -------------------------------------------------------------
+
+
+def close_for_member_ids(
+    ids: list[uuid.UUID], reason: str, now: datetime, by: uuid.UUID | None
+) -> int:
+    """Close these open follow-ups (used by backfill, ADR-052)."""
+    return _close(ids, reason, now, by)
 
 
 def on_sunday_checkin(member_id: uuid.UUID, now: datetime, actor_id: uuid.UUID | None) -> None:

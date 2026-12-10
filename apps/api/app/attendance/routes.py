@@ -16,7 +16,7 @@ from flask import Blueprint, request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
-from app.attendance import gate, live, sync
+from app.attendance import absent, backfill, gate, live, sync
 from app.attendance import services as svc
 from app.audit import service as audit
 from app.authz.core import can_church
@@ -255,3 +255,183 @@ def early_arrival(service_id: str) -> tuple[dict[str, Any], int]:
     if result["status"] == "rejected":
         raise ApiError(409, "rejected", result["reason"])
     return result, 201 if result["status"] == "ok" else 200
+
+
+# --- past Sundays (R-50 B, ADR-052) ---------------------------------------------------------
+
+
+def _backfiller() -> User:
+    user = current_user()
+    if not can_church(user, "attendance.backfill"):
+        raise forbidden("Recording past attendance is for the church office.")
+    return user
+
+
+def _sunday(raw: str) -> date:
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as exc:
+        raise ApiError(422, "validation_error", "date must be YYYY-MM-DD.") from exc
+
+
+@bp.get("/backfill/sundays")
+@require("attendance.backfill")
+def backfill_sundays() -> dict[str, Any]:
+    _backfiller()
+    today = svc.nairobi_today()
+    start, end = backfill.window(today)
+    return {
+        "window": {"start": start.isoformat(), "end": end.isoformat()},
+        "sundays": backfill.sundays_view(today),
+    }
+
+
+@bp.post("/backfill/sundays/<day>/services")
+@require("attendance.backfill")
+def backfill_set_up(day: str) -> tuple[dict[str, Any], int]:
+    user = _backfiller()
+    d = _sunday(day)
+    backfill.check_day(d, svc.nairobi_today())
+    services = backfill.set_up_sunday(d, user)
+    db.session.commit()
+    return {"date": d.isoformat(), "services": [svc.serialise(s) for s in services]}, 201
+
+
+@bp.get("/services/<service_id>/backfill")
+@require("attendance.backfill")
+def service_backfill(service_id: str) -> dict[str, Any]:
+    _backfiller()
+    s = svc.get_service(parse_uuid(service_id))
+    return backfill.service_view(s, svc.nairobi_today())
+
+
+class BackfillBody(BaseModel):
+    present: list[uuid.UUID] = Field(max_length=5000)
+
+
+@bp.put("/services/<service_id>/backfill")
+@require("attendance.backfill")
+def save_service_backfill(service_id: str) -> dict[str, Any]:
+    user = _backfiller()
+    s = svc.get_service(parse_uuid(service_id))
+    body = parse_body(BackfillBody)
+    today = svc.nairobi_today()
+    saved = backfill.save_service(s, set(body.present), user, today)
+    db.session.commit()
+    return {**backfill.service_view(s, today), "saved": saved.as_dict()}
+
+
+@bp.post("/services/<service_id>/backfill/photo")
+@require("attendance.backfill")
+def backfill_photo(service_id: str) -> dict[str, Any]:
+    """Read a paper register page and suggest who to tick. Nothing is saved (ADR-052)."""
+    from app.imports import service as imports
+    from app.imports.images import PhotoError, prepare
+    from app.providers import extraction
+    from app.providers.extraction import ExtractionFailed
+
+    _backfiller()
+    s = svc.get_service(parse_uuid(service_id))
+    today = svc.nairobi_today()
+    backfill.check_day(s.date, today)
+    file = request.files.get("file")
+    if file is None or not file.filename:
+        raise ApiError(422, "validation_error", "Choose a photo of the register.")
+    limit = imports.limits()["max_pages_per_day"]
+    if imports.pages_read_today() >= limit:
+        raise ApiError(429, "daily_page_limit", f"Today's limit of {limit} pages has been reached.")
+    try:
+        photo = prepare(file.read())
+    except PhotoError as exc:
+        raise ApiError(422, "bad_photo", str(exc)) from exc
+    try:
+        result = extraction().extract(photo.page, "image/jpeg", photo.sha256)
+    except ExtractionFailed as exc:
+        raise ApiError(422, "extraction_failed", "The photo could not be read.") from exc
+    finally:
+        audit.record(backfill.PHOTO_READ, "service", s.id, after={"date": s.date.isoformat()})
+        db.session.commit()
+    lines = []
+    for row in result.page.rows:
+        m = backfill.match_line(row.full_name, row.phone)
+        lines.append(
+            {
+                "written": row.full_name,
+                "match": {"id": str(m.id), "full_name": m.full_name} if m else None,
+            }
+        )
+    return {"lines": lines}
+
+
+@bp.get("/members/<member_id>/backfill")
+@require("attendance.backfill")
+def member_backfill(member_id: str) -> dict[str, Any]:
+    _backfiller()
+    m = _backfill_member(member_id)
+    today = svc.nairobi_today()
+    start, end = backfill.window(today)
+    return {
+        "window": {"start": start.isoformat(), "end": end.isoformat()},
+        **backfill.member_view(m, today),
+    }
+
+
+class MemberBackfillBody(BaseModel):
+    dates: list[dt.date] = Field(max_length=20)
+
+
+@bp.put("/members/<member_id>/backfill")
+@require("attendance.backfill")
+def save_member_backfill(member_id: str) -> dict[str, Any]:
+    user = _backfiller()
+    m = _backfill_member(member_id)
+    body = parse_body(MemberBackfillBody)
+    today = svc.nairobi_today()
+    saved = backfill.save_member(m, set(body.dates), user, today)
+    db.session.commit()
+    return {**backfill.member_view(m, today), "saved": saved.as_dict()}
+
+
+def _backfill_member(member_id: str) -> Member:
+    m = db.session.get(Member, parse_uuid(member_id))
+    if m is None or m.deleted_at is not None or m.anonymised_at is not None:
+        raise not_found("Member not found.")
+    return m
+
+
+# --- absent (R-50 C, ADR-053) ---------------------------------------------------------------
+
+
+@bp.get("/services/<service_id>/absent")
+@require("followups.view")
+def service_absent(service_id: str) -> dict[str, Any]:
+    user = current_user()
+    s = svc.get_service(parse_uuid(service_id))
+    raw = request.args.get("department_id")
+    pop = absent.population(user, parse_uuid(raw) if raw else None)
+    return absent.absent_view(user, s, pop, svc.nairobi_today())
+
+
+class ReasonBody(BaseModel):
+    reason: str = Field(max_length=10)
+    note: str | None = Field(default=None, max_length=300)
+
+
+@bp.put("/services/<service_id>/absence-reasons/<member_id>")
+@require("followups.manage")
+def set_absence_reason(service_id: str, member_id: str) -> dict[str, Any]:
+    user = current_user()
+    s = svc.get_service(parse_uuid(service_id))
+    m = db.session.get(Member, parse_uuid(member_id))
+    if m is None or m.deleted_at is not None or m.anonymised_at is not None:
+        raise not_found("Member not found.")
+    body = parse_body(ReasonBody)
+    row = absent.set_reason(user, s, m, body.reason, body.note)
+    db.session.commit()
+    return {
+        "member_id": str(m.id),
+        "service_id": str(s.id),
+        "reason": row.reason,
+        "label": absent.REASONS[row.reason],
+        "note": row.note,
+    }

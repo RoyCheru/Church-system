@@ -32,6 +32,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     P("attendance.gate", "Attendance", "Take gate register"),
     P("attendance.view_live", "Attendance", "See who has arrived today"),
     P("attendance.mark_early_arrival", "Attendance", "Mark team members as arrived early"),
+    P("attendance.backfill", "Attendance", "Record attendance for past Sundays"),
     P("meetings.manage", "Departments", "Manage department meetings"),
     P("meetings.take_register", "Departments", "Take department register"),
     P("visitors.manage", "Visitors", "Manage visitors"),
@@ -143,6 +144,7 @@ SYSTEM_ROLES: tuple[RoleDef, ...] = (
                 "departments.manage",
                 "attendance.gate",
                 "attendance.view_live",
+                "attendance.backfill",  # R-50 B, ADR-052
                 "visitors.manage",
                 "visitors.quick_add",
                 "followups.view",

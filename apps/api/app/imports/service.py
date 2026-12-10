@@ -65,13 +65,17 @@ def nairobi_today() -> date:
 
 
 def pages_read_today() -> int:
+    from app.attendance.backfill import photo_reads_today
+
     start = datetime.combine(nairobi_today(), datetime.min.time(), NAIROBI)
-    return int(
+    pages = int(
         db.session.scalar(
             select(func.count()).select_from(ImportPage).where(ImportPage.read_at >= start)
         )
         or 0
     )
+    # Register photos read to pre-fill past attendance share the daily limit (ADR-052).
+    return pages + photo_reads_today(nairobi_today())
 
 
 # --- building rows ---

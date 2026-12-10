@@ -118,6 +118,16 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/meetings/{missing}", MEETINGS),
     ("PATCH", "/api/v1/meetings/{missing}", MEETINGS),
     ("DELETE", "/api/v1/meetings/{missing}", MEETINGS),
+    # Phase 10b (R-50): backfill is for the church office; the Absent list follows follow-ups
+    ("GET", "/api/v1/backfill/sundays", EDITORS),
+    ("POST", "/api/v1/backfill/sundays/2026-12-13/services", EDITORS),
+    ("GET", "/api/v1/services/{missing}/backfill", EDITORS),
+    ("PUT", "/api/v1/services/{missing}/backfill", EDITORS),
+    ("POST", "/api/v1/services/{missing}/backfill/photo", EDITORS),
+    ("GET", "/api/v1/members/{missing}/backfill", EDITORS),
+    ("PUT", "/api/v1/members/{missing}/backfill", EDITORS),
+    ("GET", "/api/v1/services/{missing}/absent", FOLLOWUPS),
+    ("PUT", "/api/v1/services/{missing}/absence-reasons/{missing}", FOLLOWUPS),
     # Phase 10a: outside guests (R-49); making one a visitor is for the church office
     ("POST", "/api/v1/meetings/{missing}/outside-guests", MEETINGS),
     ("DELETE", "/api/v1/meeting-guests/{missing}", MEETINGS),

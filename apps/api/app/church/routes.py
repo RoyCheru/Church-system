@@ -1,5 +1,6 @@
 """Church settings (profile and service times in Phase 1; rules arrive with their features)."""
 
+import datetime as dt
 import re
 import uuid
 from typing import Any, Literal
@@ -52,6 +53,8 @@ class Rules(BaseModel):
     inactive_after_weeks: int | None = Field(default=None, ge=2, le=104)
     dept_meetings_missed: int | None = Field(default=None, ge=1, le=12)
     register_lock_hours: int | None = Field(default=None, ge=1, le=720)
+    backfill_previous_months: int | None = Field(default=None, ge=0, le=3)
+    absent_visitor_weeks: int | None = Field(default=None, ge=1, le=26)
     visitor_followup_on: bool | None = None
     membership_suggestion_on: bool | None = None
     member_absence_on: bool | None = None
@@ -93,6 +96,8 @@ class UpdateSettings(BaseModel):
     rules: Rules | None = None
     auto_messages: AutoMessages | None = None
     alert_recipients: AlertRecipients | None = None
+    # ADR-052: absence rules start here; null clears it.
+    go_live_date: dt.date | None = None
 
     @field_validator("sms_phone_number")
     @classmethod
@@ -108,7 +113,7 @@ class UpdateSettings(BaseModel):
 MERGED = ("rules", "auto_messages", "alert_recipients")
 # R-39: holders of ``settings.rules`` (the Bishop by default) change only these; anything else
 # in the body needs ``settings.manage``.
-RULE_KEYS = frozenset(MERGED)
+RULE_KEYS = frozenset({*MERGED, "go_live_date"})
 
 
 def get_settings_row() -> ChurchSettings:
@@ -134,6 +139,7 @@ def serialise(s: ChurchSettings) -> dict[str, Any]:
         "alert_recipients": s.alert_recipients,
         "retention": s.retention,
         "import_limits": s.import_limits,
+        "go_live_date": s.go_live_date.isoformat() if s.go_live_date else None,
     }
 
 
@@ -177,6 +183,8 @@ def update_settings() -> dict[str, Any]:
             }
         if key == "sms_phone_number" and not value:
             value = None
+        if key == "go_live_date":
+            value = body.go_live_date
         setattr(row, key, value)
     audit.record("settings.updated", "church_settings", "1", before=before, after=serialise(row))
     db.session.commit()

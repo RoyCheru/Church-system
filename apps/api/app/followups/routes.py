@@ -26,6 +26,8 @@ class LogBody(BaseModel):
     outcome: Literal["reached", "no_answer", "will_come", "moved_away", "other"]
     note: str | None = Field(default=None, max_length=500)
     keep_open: bool = False
+    # R-50 C: why they missed their most recent Sunday (Sunday follow-ups only).
+    absence_reason: Literal["sick", "travel", "work", "family", "no_reason", "other"] | None = None
 
 
 class DismissBody(BaseModel):
@@ -118,6 +120,15 @@ def log_followup(followup_id: str) -> tuple[dict[str, Any], int]:
         at=now,
     )
     db.session.add(entry)
+    if body.absence_reason and f.kind in ("visitor_not_returned", "member_absent_sundays"):
+        from app.attendance import absent
+        from app.attendance.services import nairobi_today
+        from app.models import Member
+
+        member = db.session.get(Member, f.member_id)
+        missed = absent.last_missed_service(member, nairobi_today()) if member else None
+        if member is not None and missed is not None:
+            absent.set_reason(user, missed, member, body.absence_reason, note)
     if not body.keep_open:
         f.status, f.closed_reason, f.closed_at, f.closed_by = "closed", "logged", now, user.id
     audit.record(

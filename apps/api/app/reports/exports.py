@@ -110,6 +110,11 @@ def _sheet(wb: Workbook, title: str, header: list[str], rows: list[list[Any]]) -
     ws.freeze_panes = "A2"
 
 
+def _sundays_text(p: dict[str, Any]) -> str:
+    """ADR-051: "X of Y Sundays (Z%)"."""
+    return f"{p['present']} of {p['sundays']} Sundays ({_pct(p['percent'])})"
+
+
 def _outside(n: int) -> str:
     """R-49: outside guests are shown beside the meeting rate, never in it."""
     if not n:
@@ -349,10 +354,17 @@ def member_pdf(member: dict[str, Any], data: dict[str, Any], church_name: str) -
         _table(
             ["Figure", "Value"],
             [
-                [
-                    f"Sundays in {year.get('year', '')}",
-                    f"{_pct(year['percent'])} ({year['present']} of {year['sundays']})",
-                ],
+                *(
+                    [
+                        [
+                            data["period"]["label"],
+                            _sundays_text(data["period"]),
+                        ]
+                    ]
+                    if data.get("period")
+                    else []
+                ),
+                [f"Sundays in {year.get('year', '')}", _sundays_text(year)],
             ],
         ),
         Paragraph("Last 12 Sundays", st["h"]),

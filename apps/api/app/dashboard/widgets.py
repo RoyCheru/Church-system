@@ -339,14 +339,26 @@ def member_year(member_id: uuid.UUID, today: date) -> dict[str, Any]:
     m = db.session.get(Member, member_id)
     if m is None:
         return {"percent": None, "present": 0, "sundays": 0}
-    start = max(date(today.year, 1, 1), m.first_visit_date or mx.local_date(m.created_at))
-    days = mx.sundays(start, today, today)
-    here = {d for _mid, d in mx.member_presence([member_id], start, today)} & set(days)
+    return {"year": today.year, **mx.person_sundays(m, date(today.year, 1, 1), today, today)}
+
+
+def absent_last_sunday(ctx: Context) -> dict[str, Any]:
+    """R-50 C: how many missed last Sunday; links to that service's Absent tab."""
+    from app.attendance import absent
+    from app.models import Service
+
+    day = ctx.last_sunday
+    if day is None:
+        return {"date": None, "count": 0, "service_id": None}
+    service = db.session.scalar(
+        select(Service).where(Service.date == day).order_by(Service.start_time).limit(1)
+    )
+    people, _seen, _counted = absent.absent_people(day, ctx.pop, ctx.today)
     return {
-        "year": today.year,
-        "percent": mx.half_up(100 * len(here) / len(days)) if days else None,
-        "present": len(here),
-        "sundays": len(days),
+        "date": day.isoformat(),
+        "count": len(people),
+        "service_id": str(service.id) if service else None,
+        "department_id": str(ctx.department.id) if ctx.department else None,
     }
 
 
@@ -359,6 +371,7 @@ REGISTRY: tuple[Widget, ...] = (
     Widget("last_sunday", "stat", BOTH, (), last_sunday),
     Widget("attendance_rate", "stat", BOTH, (), attendance_rate),
     Widget("new_visitors", "stat", BOTH, (), new_visitors),
+    Widget("absent_last_sunday", "stat", BOTH, ("followups.view",), absent_last_sunday),
     Widget("church_benchmark", "stat", D, (), church_benchmark),
     Widget("meeting_attendance", "stat", D, (), meeting_attendance),
     Widget("monthly_attendance", "chart", BOTH, (), monthly_attendance),
