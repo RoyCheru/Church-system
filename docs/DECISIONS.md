@@ -422,7 +422,7 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Consequences.** Nobody can enter and approve their own money. A verifier who is away blocks only their entries until the counter re-assigns. The Super Admin (who holds `audit.view`) sees no amounts.
 
 ## ADR-049 — Forms: phone matching, review before any change
-**Date:** 2026-12-09 · **Status:** proposed (Phase 10, R-46 to R-48)
+**Date:** 2026-12-09 · **Status:** accepted (Phase 10, R-46 to R-48)
 
 **Decision.** Forms are `contact_update` (fields may be linked to member attributes: name, phone, location, gender, year/date of birth, department interest; plus a built-in SMS consent question) or `general`. A public form (no login, honeypot, rate-limited per IP, only an IP hash stored) records answers; the phone answer is normalised and matched to live members (one / several / none). Nothing changes a member until a holder of `forms.manage` + `members.edit` approves: the review lists each change as old → new, all ticked, and only ticked changes apply (audited as `member.updated` with the response id). Consent Yes/No is recorded on approval (ADR-021). Department interest notifies the department's leaders and adds nobody. An unmatched response can be turned into a new member (source `form`) after review. Fields with answers are removed, never deleted. A removed member's answers are deleted (ADR-014).
 

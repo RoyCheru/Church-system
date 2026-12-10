@@ -1,6 +1,6 @@
 # Phase 10: Forms
 
-Status: built, awaiting approval · Started 2026-12-09
+Status: ✅ approved 2026-12-10 · Started 2026-12-09
 
 ## Goal
 The Secretary builds simple forms (contact update, youth camp registration, feedback) and shares them by link or QR code. People fill them in on their phones without logging in. Answers are matched to members by phone. A contact update changes a member's record only after the Secretary approves it, change by change. Someone not yet in the records can be added as a new member after review. Responses can be exported to Excel.
