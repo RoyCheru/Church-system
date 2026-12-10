@@ -109,6 +109,8 @@ export type MemberRef = { id: string; full_name: string; category: Category };
 export type MemberDetail = MemberSummary & {
   /** Sundays present ("Visitor · 2nd visit"). */
   visits: number;
+  /** An open "Ready to become members" suggestion from the visits rule. */
+  membership_suggested?: boolean;
   birth_year: number | null;
   date_of_birth: string | null;
   became_member_at: string | null;

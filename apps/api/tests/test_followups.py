@@ -739,3 +739,18 @@ def test_bishop_changes_rules_but_not_other_settings(client: FlaskClient, auth: 
     sec = auth(make_user("secretary", with_member=False))
     res = client.patch("/api/v1/settings", json={"rules": {"inactive_on": False}}, headers=sec)
     assert res.status_code == 403
+
+
+def test_profile_says_ready_only_when_the_visits_rule_suggests_it(
+    client: FlaskClient, auth: Auth
+) -> None:
+    """A visitor's profile flags "Ready to become a member" only with an open suggestion."""
+    world = scenario()
+    run_rules()
+    bishop = auth(make_user("bishop"))
+    ready = client.get(f"/api/v1/members/{world.people['v_regular'].id}", headers=bishop).get_json()
+    assert ready["membership_suggested"] is True and ready["visits"] == 4
+    assert ready["can"]["confirm_membership"] is True
+    two = client.get(f"/api/v1/members/{world.people['v_two'].id}", headers=bishop).get_json()
+    assert two["membership_suggested"] is False and two["visits"] == 2
+    assert two["can"]["confirm_membership"] is True  # confirming early stays possible

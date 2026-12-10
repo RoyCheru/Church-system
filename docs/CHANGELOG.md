@@ -22,6 +22,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
   - leaders see their department only.
   - Logging a Sunday follow-up can record why they missed.
 
+### Fixed
+- A visitor's profile said "Ready to become a member?" for every visitor. It now says so only when the "Suggest membership" rule has suggested them (with their Sunday count). Other visitors show "Visitor · N visits so far" with a plain **Confirm as member** button. Member detail adds `membership_suggested`.
+
 ### Added — Phase 10a (2026-12-10)
 - **Outside guests at meetings** (R-49): a register can keep someone who is not in the church records, with an optional note (for example "guest speaker from Nakuru").
   - Works with no connection: added on the phone and synced later.

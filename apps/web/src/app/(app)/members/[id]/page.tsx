@@ -29,6 +29,7 @@ import {
   formatDate,
   monthYear,
 } from "@/lib/members";
+import { plural } from "@/lib/dashboard/format";
 import { visitorBadge } from "@/lib/followups/format";
 import { formatPhone } from "@/lib/phone";
 import { qk, useMember } from "@/lib/queries";
@@ -147,14 +148,32 @@ function Details({ m }: { m: MemberDetail }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {m.can.confirm_membership && (
-        <div className="border-success/40 bg-success-soft flex flex-col gap-3 rounded-2xl border-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-success text-lg font-bold">Ready to become a member?</p>
-          <Button size="touch" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
-            Confirm as member
-          </Button>
-        </div>
-      )}
+      {m.can.confirm_membership &&
+        (m.membership_suggested ? (
+          <div className="border-success/40 bg-success-soft flex flex-col gap-3 rounded-2xl border-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-success text-lg font-bold">Ready to become a member</p>
+              <p className="text-foreground text-base">Came {plural(m.visits, "Sunday")}</p>
+            </div>
+            <Button size="touch" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
+              Confirm as member
+            </Button>
+          </div>
+        ) : (
+          <div className="border-border bg-surface flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-muted-foreground text-base">
+              Visitor · {plural(m.visits, "visit")} so far
+            </p>
+            <Button
+              size="touch"
+              variant="outline"
+              disabled={confirm.isPending}
+              onClick={() => confirm.mutate()}
+            >
+              Confirm as member
+            </Button>
+          </div>
+        ))}
       <FormError message={error} />
 
       <SectionCard title="Contact & personal">

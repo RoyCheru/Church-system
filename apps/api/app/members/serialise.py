@@ -13,6 +13,7 @@ from app.models import (
     Department,
     DepartmentLeader,
     DepartmentMember,
+    Followup,
     Household,
     HouseholdMember,
     Member,
@@ -145,6 +146,22 @@ def visit_count(member_id: uuid.UUID) -> int:
     return int(n or 0)
 
 
+def membership_suggested(member: Member) -> bool:
+    """True only when the "Suggest membership" rule has an open suggestion for this visitor."""
+    if member.status != "visitor":
+        return False
+    found = db.session.scalar(
+        select(Followup.id)
+        .where(
+            Followup.member_id == member.id,
+            Followup.kind == "membership_suggestion",
+            Followup.status == "open",
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 def detail(user: User, member: Member) -> dict[str, Any]:
     depts = departments_by_member([member.id]).get(member.id, [])
     contacts = ContactPolicy(user)
@@ -192,6 +209,7 @@ def detail(user: User, member: Member) -> dict[str, Any]:
     data.update(
         {
             "visits": visit_count(member.id),
+            "membership_suggested": membership_suggested(member),
             "birth_year": member.birth_year,
             "date_of_birth": member.date_of_birth.isoformat() if member.date_of_birth else None,
             "became_member_at": member.became_member_at.isoformat()
