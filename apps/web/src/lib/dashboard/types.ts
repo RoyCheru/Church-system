@@ -80,6 +80,13 @@ export type WidgetData = {
     small: boolean;
   };
   new_visitors: { month: string; count: number; need_followup: number };
+  /** R-50 C: links to that service's Absent tab. */
+  absent_last_sunday: {
+    date: string | null;
+    count: number;
+    service_id: string | null;
+    department_id?: string | null;
+  };
   church_benchmark: { month: string; percent: number | null };
   meeting_attendance: {
     percent: number | null;
@@ -214,4 +221,18 @@ export type MemberAttendance = {
   }[];
   since: string;
   can_export: boolean;
+  /** ADR-051: "X of Y Sundays (Z%)" for the chosen period. */
+  period: SundaysPeriod;
+  trend: ({ month: string; label: string } & SundayCount)[];
+};
+
+export type SundayCount = { present: number; sundays: number; percent: number | null };
+export type PeriodKind = "month" | "3months" | "year";
+export type SundaysPeriod = SundayCount & {
+  kind: PeriodKind;
+  start: string;
+  end: string;
+  label: string;
+  prev_month?: string;
+  next_month?: string | null;
 };

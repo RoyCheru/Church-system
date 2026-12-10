@@ -90,7 +90,12 @@ export function FollowupCard({
       )}
       {open &&
         (logging ? (
-          <LogFollowupForm followupId={f.id} name={m.full_name} onDone={() => setLogging(false)} />
+          <LogFollowupForm
+            followupId={f.id}
+            name={m.full_name}
+            sunday={f.kind === "visitor_not_returned" || f.kind === "member_absent_sundays"}
+            onDone={() => setLogging(false)}
+          />
         ) : (
           <div className="flex flex-wrap gap-2">
             {m.phone && (

@@ -35,7 +35,36 @@ const DEFAULTS: Record<string, number> = {
   member_absent_sundays: 3,
   inactive_after_weeks: 8,
   dept_meetings_missed: 3,
+  backfill_previous_months: 1,
+  absent_visitor_weeks: 8,
 };
+
+/** Attendance settings without an on/off switch (R-50). */
+const ATTENDANCE_NUMBERS: {
+  key: string;
+  title: string;
+  describe: (n: number) => string;
+  min: number;
+  max: number;
+}[] = [
+  {
+    key: "backfill_previous_months",
+    title: "Recording past Sundays",
+    describe: (n) =>
+      n === 0
+        ? "This month only"
+        : `This month and the ${n === 1 ? "previous month" : `previous ${n} months`}`,
+    min: 0,
+    max: 3,
+  },
+  {
+    key: "absent_visitor_weeks",
+    title: "Visitors on the Absent list",
+    describe: (n) => `Visitors seen in the last ${n} ${n === 1 ? "week" : "weeks"}`,
+    min: 1,
+    max: 26,
+  },
+];
 
 const RULES: Rule[] = [
   {
@@ -271,6 +300,132 @@ function Recipients({ s }: { s: ChurchSettings }) {
   );
 }
 
+function NumberSetting({
+  item,
+  s,
+  canEdit,
+}: {
+  item: (typeof ATTENDANCE_NUMBERS)[number];
+  s: ChurchSettings;
+  canEdit: boolean;
+}) {
+  const id = useId();
+  const save = useSave();
+  const current = numberOf(s, item.key);
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <li className="border-border flex flex-col gap-2 border-t py-4 first:border-t-0">
+      <p className="text-foreground text-lg font-bold">{item.title}</p>
+      <p className="text-muted-foreground text-base">{item.describe(current)}</p>
+      {canEdit &&
+        (draft === null ? (
+          <button
+            type="button"
+            onClick={() => setDraft(String(current))}
+            className="text-primary min-h-12 self-start text-base font-bold underline-offset-4 hover:underline"
+          >
+            Change
+          </button>
+        ) : (
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate(
+                { rules: { [item.key]: Number(draft) } },
+                { onSuccess: () => setDraft(null) },
+              );
+            }}
+          >
+            <label htmlFor={id} className="flex flex-col gap-1">
+              <span className="text-foreground text-base font-bold">{item.title}</span>
+              <input
+                id={id}
+                type="number"
+                inputMode="numeric"
+                min={item.min}
+                max={item.max}
+                required
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                className="border-border bg-surface text-foreground focus-visible:border-primary min-h-12 w-28 rounded-xl border-2 px-4 text-lg"
+              />
+            </label>
+            <Button type="submit" size="touch" disabled={save.isPending}>
+              Save
+            </Button>
+            <Button type="button" variant="ghost" size="touch" onClick={() => setDraft(null)}>
+              Cancel
+            </Button>
+          </form>
+        ))}
+      <FormError
+        message={
+          save.error instanceof ApiError ? save.error.message : save.error ? "Not saved." : null
+        }
+      />
+    </li>
+  );
+}
+
+function GoLive({ s, canEdit }: { s: ChurchSettings; canEdit: boolean }) {
+  const id = useId();
+  const save = useSave();
+  const [draft, setDraft] = useState(s.go_live_date ?? "");
+  return (
+    <li className="border-border flex flex-col gap-2 border-t py-4 first:border-t-0">
+      <p className="text-foreground text-lg font-bold">Go-live date</p>
+      <p className="text-muted-foreground text-base">
+        {s.go_live_date
+          ? `Absence alerts count Sundays from ${s.go_live_date}, and earlier Sundays only if their attendance was filled in.`
+          : "Not set: every Sunday with a service counts for absence alerts."}
+      </p>
+      {canEdit && (
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate({ go_live_date: draft || null });
+          }}
+        >
+          <label htmlFor={id} className="flex flex-col gap-1">
+            <span className="text-foreground text-base font-bold">First Sunday on the app</span>
+            <input
+              id={id}
+              type="date"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              className="border-border bg-surface text-foreground focus-visible:border-primary min-h-12 rounded-xl border-2 px-4 text-lg"
+            />
+          </label>
+          <Button type="submit" size="touch" disabled={save.isPending}>
+            Save date
+          </Button>
+          {s.go_live_date && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="touch"
+              disabled={save.isPending}
+              onClick={() => {
+                setDraft("");
+                save.mutate({ go_live_date: null });
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </form>
+      )}
+      <FormError
+        message={
+          save.error instanceof ApiError ? save.error.message : save.error ? "Not saved." : null
+        }
+      />
+    </li>
+  );
+}
+
 /** Settings → Automatic rules (PRD 5.12, mockup "Settings, users & roles"). */
 export function AutomaticRulesCard() {
   const { me } = useAuth();
@@ -285,6 +440,15 @@ export function AutomaticRulesCard() {
           <RuleRow key={r.switchKey} rule={r} s={s} canEdit={canEdit} />
         ))}
       </ul>
+      <div className="border-border border-t pt-4">
+        <h3 className="text-foreground text-lg font-bold">Attendance</h3>
+        <ul aria-label="Attendance settings">
+          <GoLive s={s} canEdit={canEdit} />
+          {ATTENDANCE_NUMBERS.map((item) => (
+            <NumberSetting key={item.key} item={item} s={s} canEdit={canEdit} />
+          ))}
+        </ul>
+      </div>
       {canEdit && <Recipients s={s} />}
     </SectionCard>
   );

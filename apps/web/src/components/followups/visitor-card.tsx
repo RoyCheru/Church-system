@@ -92,6 +92,7 @@ export function VisitorCard({
         <LogFollowupForm
           followupId={v.followup_id}
           name={v.full_name}
+          sunday
           onDone={() => setLogging(false)}
         />
       ) : (

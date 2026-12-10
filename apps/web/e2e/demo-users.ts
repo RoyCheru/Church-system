@@ -13,6 +13,7 @@ const CHURCH_WIDE = [
   "Dashboard",
   "Members",
   "Gate Register",
+  "Attendance",
   "Departments",
   "Follow-up",
   "Reports",

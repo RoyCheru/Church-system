@@ -19,7 +19,8 @@ export const dk = {
   allEvents: ["events"] as const,
   reportOptions: ["reports", "options"] as const,
   report: (month: string, dept: string | null) => ["reports", month, dept ?? "church"] as const,
-  memberAttendance: (id: string) => ["members", id, "attendance"] as const,
+  memberAttendance: (id: string, period = "month", month = "") =>
+    ["members", id, "attendance", period, month] as const,
 };
 
 export function useDashboard(departmentId: string | null) {
@@ -72,11 +73,13 @@ export function useMonthlyReport(month: string, departmentId: string | null, ena
   });
 }
 
-export function useMemberAttendance(memberId: string) {
+export function useMemberAttendance(memberId: string, period = "month", month = "") {
   const { status } = useAuth();
+  const qs = new URLSearchParams({ period, ...(month ? { month } : {}) });
   return useQuery({
-    queryKey: dk.memberAttendance(memberId),
-    queryFn: () => api<MemberAttendance>(`/api/v1/members/${memberId}/attendance`),
+    queryKey: dk.memberAttendance(memberId, period, month),
+    queryFn: () => api<MemberAttendance>(`/api/v1/members/${memberId}/attendance?${qs}`),
     enabled: status === "authenticated",
+    placeholderData: keepPreviousData,
   });
 }

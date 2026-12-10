@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Settings,
+  UserCheck,
   Users,
   Wallet,
   type LucideIcon,
@@ -20,6 +21,7 @@ export type NavKey =
   | "dashboard"
   | "members"
   | "gate"
+  | "attendance"
   | "departments"
   | "followups"
   | "reports"
@@ -68,6 +70,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: ClipboardCheck,
     anyOf: ["attendance.gate", "attendance.view_live"],
     phase: 4,
+  },
+  {
+    key: "attendance",
+    label: "Attendance",
+    href: "/attendance",
+    icon: UserCheck,
+    anyOf: ["followups.view", "attendance.backfill"],
+    phase: 10,
   },
   {
     key: "departments",

@@ -67,6 +67,8 @@ export type ChurchSettings = {
   alert_recipients: Partial<Record<string, string[]>>;
   /** Photo-reading cost controls; empty means the defaults (10 per batch, 50 per day). */
   import_limits?: Partial<{ max_pages_per_batch: number; max_pages_per_day: number }>;
+  /** ADR-052: absence rules count Sundays from this date (or earlier backfilled ones). */
+  go_live_date?: string | null;
 };
 
 export type Page<T> = { items: T[]; page: number; page_size: number; total: number };

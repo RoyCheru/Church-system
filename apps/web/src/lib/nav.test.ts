@@ -59,6 +59,7 @@ describe("visibleNav", () => {
       "dashboard",
       "members",
       "gate",
+      "attendance", // Absent list for their department (R-50 C)
       "departments",
       "followups",
       "reports",

@@ -7,6 +7,7 @@ import { FormError, Switch } from "@/components/church/form";
 import { ChoiceChips } from "@/components/followups/chips";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
+import { ABSENCE_REASONS } from "@/lib/attendance/format";
 import { METHOD_LABEL, OUTCOME_LABEL } from "@/lib/followups/format";
 import { fk } from "@/lib/followups/queries";
 import type { LogMethod, LogOutcome } from "@/lib/followups/types";
@@ -19,17 +20,23 @@ const OUTCOMES = (Object.keys(OUTCOME_LABEL) as LogOutcome[]).map((key) => ({
   key,
   label: OUTCOME_LABEL[key],
 }));
+type Reason = (typeof ABSENCE_REASONS)[number]["value"];
+const REASON_CHIPS = ABSENCE_REASONS.map((r) => ({ key: r.value as Reason, label: r.label }));
 
 /** Log what was done (R-37: closes the follow-up unless "Keep open"), or dismiss it. */
 export function LogFollowupForm({
   followupId,
   name,
   onDone,
+  sunday = false,
 }: {
   followupId: string;
   name: string;
   onDone: () => void;
+  /** A Sunday follow-up: offer "why they missed" (R-50 C, sets the absence reason). */
+  sunday?: boolean;
 }) {
+  const [reason, setReason] = useState<Reason | null>(null);
   const qc = useQueryClient();
   const [method, setMethod] = useState<LogMethod>("call");
   const [outcome, setOutcome] = useState<LogOutcome | null>(null);
@@ -49,7 +56,13 @@ export function LogFollowupForm({
     mutationFn: () =>
       api(`/api/v1/followups/${followupId}/logs`, {
         method: "POST",
-        json: { method, outcome, note: note.trim() || null, keep_open: keepOpen },
+        json: {
+          method,
+          outcome,
+          note: note.trim() || null,
+          keep_open: keepOpen,
+          ...(sunday && reason ? { absence_reason: reason } : {}),
+        },
       }),
     onSuccess: finish,
     onError: fail,
@@ -75,6 +88,10 @@ export function LogFollowupForm({
           setError("Choose how it went.");
           return;
         }
+        if (reason === "other" && !note.trim()) {
+          setError("Add a note for “Other”.");
+          return;
+        }
         save.mutate();
       }}
     >
@@ -86,6 +103,19 @@ export function LogFollowupForm({
         <p className="text-foreground text-base font-bold">How did it go?</p>
         <ChoiceChips label="Outcome" options={OUTCOMES} value={outcome} onChange={setOutcome} />
       </div>
+      {sunday && (
+        <div className="flex flex-col gap-2">
+          <p className="text-foreground text-base font-bold">
+            Why did they miss Sunday? <span className="font-normal">(optional)</span>
+          </p>
+          <ChoiceChips
+            label="Absence reason"
+            options={REASON_CHIPS}
+            value={reason}
+            onChange={setReason}
+          />
+        </div>
+      )}
       <label className="flex flex-col gap-2">
         <span className="text-foreground text-base font-bold">Note (optional)</span>
         <textarea

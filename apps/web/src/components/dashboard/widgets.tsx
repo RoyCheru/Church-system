@@ -36,6 +36,7 @@ const STAT_KEYS = [
   "last_sunday",
   "attendance_rate",
   "new_visitors",
+  "absent_last_sunday",
   "church_benchmark",
   "meeting_attendance",
   "my_attendance",
@@ -103,6 +104,32 @@ function stat(w: Widget, scope: "church" | "department"): Stat | null {
         detail: `in ${monthName(d.month)} · ${d.need_followup} need follow-up`,
         tone: d.need_followup > 0 ? "warning" : "default",
         href: d.need_followup > 0 ? "/visitors?filter=need" : "/visitors",
+      };
+    }
+    case "absent_last_sunday": {
+      const d = w.data;
+      if (!d.date || !d.service_id) {
+        return {
+          id: w.key,
+          label: "Absent last Sunday",
+          value: "–",
+          detail: "No Sundays yet",
+          tone: "default",
+        };
+      }
+      const qs = new URLSearchParams({
+        date: d.date,
+        service: d.service_id,
+        tab: "absent",
+        ...(d.department_id ? { department: d.department_id } : {}),
+      });
+      return {
+        id: w.key,
+        label: "Absent last Sunday",
+        value: String(d.count),
+        detail: `on ${dayMonth(d.date)} · see who and why`,
+        tone: d.count > 0 ? "warning" : "default",
+        href: `/attendance?${qs.toString()}`,
       };
     }
     case "church_benchmark":

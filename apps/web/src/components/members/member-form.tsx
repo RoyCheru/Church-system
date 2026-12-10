@@ -9,14 +9,16 @@ import { Field, FormError, Notice, SelectInput, Switch, TextInput } from "@/comp
 import { SectionCard } from "@/components/church/section-card";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
+import { saveMemberBackfill } from "@/lib/attendance/queries";
 import type { MemberDetail, MemberRef, MemberStatus, MemberSummary } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { hasAny } from "@/lib/auth/permissions";
+import { hasAny, hasChurch } from "@/lib/auth/permissions";
 import { categoryOf, flattenDepartments } from "@/lib/members";
 import { formatPhone, normalisePhone } from "@/lib/phone";
 import { qk, useDepartments, useLocations } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
+import { BackfillSundays } from "./backfill-sundays";
 import { CategoryBadge } from "./member-bits";
 import { MemberPicker } from "./member-picker";
 
@@ -160,16 +162,21 @@ export function MemberForm({
   const departments = useDepartments();
   const locations = useLocations();
   const canConfirm = hasAny(me, ["members.approve_membership"]);
+  const canBackfill = hasChurch(me, "attendance.backfill");
+  const [sundays, setSundays] = useState<string[] | null>(null);
   const category = categoryOf(v.gender, v.age_group);
   const set = <K extends keyof MemberFormValues>(k: K, value: MemberFormValues[K]) =>
     setV((prev) => ({ ...prev, [k]: value }));
 
   const save = useMutation({
-    mutationFn: (confirmDuplicate: boolean) => {
+    mutationFn: async (confirmDuplicate: boolean) => {
       const json = { ...toPayload(v, mode), confirm_duplicate: confirmDuplicate };
-      return mode === "create"
+      const m = await (mode === "create"
         ? api<MemberDetail>("/api/v1/members", { method: "POST", json })
-        : api<MemberDetail>(`/api/v1/members/${memberId}`, { method: "PATCH", json });
+        : api<MemberDetail>(`/api/v1/members/${memberId}`, { method: "PATCH", json }));
+      // Past Sundays ticked on the form (R-50 B): saved once the person exists.
+      if (canBackfill && sundays !== null) await saveMemberBackfill(m.id, sundays);
+      return m;
     },
     onSuccess: (m) => {
       void qc.invalidateQueries({ queryKey: qk.members });
@@ -377,6 +384,8 @@ export function MemberForm({
           )}
         </fieldset>
       </SectionCard>
+
+      {canBackfill && <BackfillSundays memberId={memberId} value={sundays} onChange={setSundays} />}
 
       <SectionCard title="Data consent">
         {mode === "create" ? (
