@@ -4,6 +4,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 10a (2026-12-10)
+- **Outside guests at meetings** (R-49): a register can keep someone who is not in the church records, with an optional note (for example "guest speaker from Nakuru").
+  - Works with no connection: added on the phone and synced later.
+  - Shown under the register and in its counts line ("14 of 17 present · 2 outside guests"), never counted in attendance or rates.
+  - Never in Members, SMS, follow-ups or member exports.
+  - Monthly reports (PDF and Excel) show outside guests beside the meeting attendance.
+  - The Secretary or Bishop can turn one into a visitor, marked present at that meeting.
+- **Guest search says "Nobody by that name in the church records"** and offers to add the name as an outside guest.
+
+### Changed — Phase 10a
+- Offline, **Add guest** opens the outside-guest form instead of being disabled.
+- A locked register's outside guests change with a note, like its marks.
+
 ### Added — Phase 10 (2026-12-09)
 - **Forms screen**, as the mockup:
   - the list with responses, close date, Open/Closed and how many are waiting for review;

@@ -1,6 +1,6 @@
 # Phase 10a: Outside guests at meetings
 
-Status: in progress · Started 2026-12-10
+Status: built, awaiting approval · Started 2026-12-10
 
 ## Goal
 A meeting register can record someone who is not in the church records and doesn't need to be (a visiting bishop, a guest speaker, a friend of the choir). The register keeps them. Guest search says clearly when nobody matches and offers to add the person as an outside guest.
@@ -46,3 +46,19 @@ The "duplicate meetings" seen on 2026-12-10 were not a bug. The extra copies wer
 
 ## Exit criteria
 An outside guest is saved with the register and shown, not counted (test). Guest search says when nobody matches (test).
+
+## Outcome (2026-12-10)
+- **API:**
+  - `meeting_guests` (migration 0013, which also allows member source `meeting`);
+  - sync kinds `meeting_guest` and `meeting_guest_remove`;
+  - online add and remove for locked registers; make visitor;
+  - counts and reports carry `outside_guests`.
+- **Web:**
+  - the outside guests list on the register (Remove, Make visitor);
+  - Add guest shows "Nobody by that name…" and offers to add the name as an outside guest; offline it opens straight to that form;
+  - the meetings list and Save button show "· N outside guests".
+- **Tests:**
+  - pytest: 6 new tests, 3 permission matrix rows, exact-count assertions updated;
+  - Vitest: 6 new tests;
+  - Playwright: 2 new tests (desktop and mobile).
+- **Known:** `meetings.spec.ts` "opens again after a reload with no connection" needs a production build (the service worker registers only in production). It times out against `next dev`; this is not a change in this phase.

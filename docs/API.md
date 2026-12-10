@@ -145,6 +145,16 @@ Scope: `meetings.manage` changes schedules and meetings; `meetings.take_register
 | GET | `/meetings/{id}/guest-search?q=`: church-wide by name; id, name, category, location, status only (Q-22) | take_register or manage |
 | POST | `/sync` item `meeting_mark` `{id, meeting_id, member_id, status, absence_reason, note, marked_at}` → `ok` / `duplicate` (+ `mark`, the stored one) / `rejected` + reason (ADR-039) | take_register or manage for that department |
 
+**Outside guests (Phase 10a, R-49, ADR-050).** People at a meeting who are not in the church records: name and an optional note. The register, offline pack and `/meetings` list carry `outside_guests` and `counts.outside_guests`; present, late, absent and total never include them. The register also returns `can_convert_guests`.
+
+| Method | Path | Permission |
+|---|---|---|
+| POST | `/sync` item `meeting_guest` `{id (the guest's), meeting_id, full_name, note, added_at}` → `ok` / `duplicate` (same id) / `rejected`; lock rule as marks | take_register or manage for that department |
+| POST | `/sync` item `meeting_guest_remove` `{id, guest_id, removed_at}`: soft remove, audited | take_register or manage for that department |
+| POST | `/meetings/{id}/outside-guests` `{full_name, note, edit_note}` → 201 + register; locked → `meetings.manage` + `edit_note` (403 / 400 `note_required`) | take_register or manage |
+| DELETE | `/meeting-guests/{id}` `{edit_note}` → register; same lock rule | take_register or manage |
+| POST | `/meeting-guests/{id}/convert` `{gender, age_group}` → 201: a visitor (source `meeting`, consent pending), marked present at the meeting as a guest; 409 if removed or already added | church-scope `members.edit` or `visitors.manage` |
+
 ## Dashboard, events, reports, attendance (Phase 6) ✅
 Figures follow ADR-041. A department outside the caller's scope is a 404.
 
