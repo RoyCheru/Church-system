@@ -68,13 +68,15 @@ def plan(people: Iterable[Member], extra: dict[str, str] | None = None) -> list[
     ]
 
 
-def preview(body: str, planned: list[Planned]) -> dict[str, Any]:
-    from app.messaging.audience import skip_reason
+def preview(
+    body: str, planned: list[Planned], left_out: frozenset[uuid.UUID] = frozenset()
+) -> dict[str, Any]:
+    from app.messaging.audience import reason_for
 
     reasons: dict[str, int] = {}
     reachable = 0
     for p in planned:
-        r = skip_reason(p.member)
+        r = reason_for(p.member, left_out)
         if r:
             reasons[r] = reasons.get(r, 0) + 1
         else:
@@ -111,9 +113,13 @@ def create(
     auto_key: str | None = None,
     event_id: uuid.UUID | None = None,
     resend_of: uuid.UUID | None = None,
+    left_out: frozenset[uuid.UUID] = frozenset(),
 ) -> Message:
-    """Create the message and its recipients. The caller commits (and may hand over at once)."""
-    from app.messaging.audience import skip_reason
+    """Create the message and its recipients. The caller commits (and may hand over at once).
+
+    ``left_out``: people the sender unticked; they get a skipped row and no SMS (ADR-054).
+    """
+    from app.messaging.audience import reason_for
 
     now = utcnow()
     rate = church().sms_rate_cents or 0
@@ -139,7 +145,7 @@ def create(
         if p.member.id in seen:
             continue
         seen.add(p.member.id)
-        reason = skip_reason(p.member)
+        reason = reason_for(p.member, left_out)
         text = None if reason else tx.render(body, p.values)
         u = tx.units(text).units if text else 0
         db.session.add(

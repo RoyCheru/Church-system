@@ -530,3 +530,71 @@ def test_bishop_can_send(client: FlaskClient, auth: Auth, gateway: MockSms) -> N
     person("A One")
     send(client, auth(make_user("bishop")), {"kind": "women"})
     assert len(gateway.sent) == 1
+
+
+# --- Phase 10c: leave people out of one message (R-51, ADR-054) ------------------------------
+
+
+def test_review_list_and_leaving_people_out_of_one_message(
+    client: FlaskClient, auth: Auth, secretary: User, gateway: MockSms
+) -> None:
+    ann, beth, cara = person("Ann Woman"), person("Beth Woman"), person("Cara Woman")
+    nophone = person("Dora Woman", phone=None)
+    h = auth(secretary)
+    women = {"kind": "women"}
+    listed = client.post("/api/v1/messages/audience-people", json={"audience": women}, headers=h)
+    assert listed.status_code == 200
+    items = listed.get_json()["items"]
+    assert [i["full_name"] for i in items] == [
+        "Ann Woman",
+        "Beth Woman",
+        "Cara Woman",
+        "Dora Woman",
+    ]
+    assert [i["skip_reason"] for i in items] == [None, None, None, "no_phone"]
+
+    stranger = uuid.uuid4()  # not in the audience: ignored
+    audience = {**women, "excluded_ids": [str(beth.id), str(nophone.id), str(stranger)]}
+    pv = client.post(
+        "/api/v1/messages/preview", json={"audience": audience, "body": "Hi"}, headers=h
+    ).get_json()
+    assert pv["recipients"] == 2
+    assert pv["skipped"] == {"left_out": 1, "no_phone": 1}
+
+    msg = send(client, h, audience)
+    assert {p for _, p, _ in gateway.sent} == {ann.phone, cara.phone}
+    rows = {r.member_id: r for r in recipients(msg["id"])}
+    assert rows[beth.id].status == "skipped" and rows[beth.id].skip_reason == "left_out"
+    assert rows[beth.id].phone is None and rows[beth.id].cost_cents == 0
+    assert rows[nophone.id].skip_reason == "no_phone"
+    log = db.session.scalar(select(AuditLog).where(AuditLog.action == "message.sent"))
+    assert log is not None and log.after["left_out"] == 1
+
+    people = client.get(
+        f"/api/v1/messages/{msg['id']}/recipients?status=skipped", headers=h
+    ).get_json()
+    assert {r["name"]: r["skip_reason"] for r in people["items"]} == {
+        "Beth Woman": "left_out",
+        "Dora Woman": "no_phone",
+    }
+    # Leaving out is for this message only: the next one reaches Beth.
+    again = send(client, h, women)
+    assert again["counts"]["total"] == 3  # everyone with a phone
+    assert beth.phone in {p for _, p, _ in gateway.sent[-3:]}
+
+
+def test_leaving_everyone_out_is_refused(
+    client: FlaskClient, auth: Auth, secretary: User, gateway: MockSms
+) -> None:
+    ann = person("Ann Woman")
+    res = client.post(
+        "/api/v1/messages",
+        json={
+            "audience": {"kind": "women", "excluded_ids": [str(ann.id)]},
+            "body": "Hello",
+        },
+        headers=auth(secretary),
+    )
+    assert res.status_code == 422
+    assert res.get_json()["error"]["code"] == "no_recipients"
+    assert gateway.sent == []

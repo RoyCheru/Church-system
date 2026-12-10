@@ -161,7 +161,30 @@ def audiences() -> dict[str, Any]:
 def preview() -> dict[str, Any]:
     _sender()
     body = parse_body(PreviewBody)
-    return svc.preview(body.body, svc.plan(aud.people(body.audience)))
+    a = body.audience
+    return svc.preview(body.body, svc.plan(aud.people(a)), frozenset(a.excluded_ids))
+
+
+class AudiencePeopleBody(BaseModel):
+    audience: aud.Audience
+
+
+@bp.post("/messages/audience-people")
+def audience_people() -> dict[str, Any]:
+    """Everyone in the audience, to review before sending and untick (R-51, ADR-054)."""
+    _sender()
+    a = parse_body(AudiencePeopleBody).audience
+    return {
+        "items": [
+            {
+                "id": str(m.id),
+                "full_name": m.full_name,
+                "phone": m.phone,
+                "skip_reason": aud.skip_reason(m),
+            }
+            for m in aud.people(a)
+        ]
+    }
 
 
 @bp.get("/messaging/status")
@@ -198,8 +221,10 @@ def send() -> tuple[dict[str, Any], int]:
     if body.template_id is not None:
         _template(str(body.template_id))
     planned = svc.plan(aud.people(body.audience))
-    if not any(aud.skip_reason(p.member) is None for p in planned):
+    left_out = frozenset(body.audience.excluded_ids)
+    if not any(aud.reason_for(p.member, left_out) is None for p in planned):
         raise ApiError(422, "no_recipients", "Nobody in this audience can receive SMS.")
+    left = sum(1 for p in planned if aud.reason_for(p.member, left_out) == "left_out")
     msg = svc.create(
         title=body.title or aud.label(body.audience),
         body=body.body,
@@ -208,6 +233,7 @@ def send() -> tuple[dict[str, Any], int]:
         user=user,
         schedule_at=body.schedule_at,
         template_id=body.template_id,
+        left_out=left_out,
     )
     audit.record(
         "message.scheduled" if body.schedule_at else "message.sent",
@@ -216,6 +242,7 @@ def send() -> tuple[dict[str, Any], int]:
         after={
             "audience": msg.audience,
             "people": len(planned),
+            "left_out": left,
             "scheduled_for": msg.scheduled_for.isoformat() if msg.scheduled_for else None,
         },
     )
@@ -271,13 +298,13 @@ def recipients(message_id: str) -> dict[str, Any]:
             raise ApiError(422, "validation_error", "Unknown status.")
         stmt = stmt.where(MessageRecipient.status.in_(wanted))
     rows, page = paginate(stmt.order_by(Member.full_name))
-    names = dict(
-        db.session.execute(
-            select(Member.id, Member.full_name).where(Member.id.in_([r.member_id for r in rows]))
+    ids = [r.member_id for r in rows]
+    names = {
+        mid: name
+        for mid, name in db.session.execute(
+            select(Member.id, Member.full_name).where(Member.id.in_(ids))
         )
-        .tuples()
-        .all()
-    )
+    }
     items = [
         {
             "id": str(r.id),

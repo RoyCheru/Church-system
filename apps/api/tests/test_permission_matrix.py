@@ -166,6 +166,7 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("DELETE", "/api/v1/message-templates/{missing}", SENDERS),
     ("GET", "/api/v1/messages/audiences", SENDERS),
     ("POST", "/api/v1/messages/preview", SENDERS),
+    ("POST", "/api/v1/messages/audience-people", SENDERS),  # Phase 10c
     ("POST", "/api/v1/messages", SENDERS),
     ("GET", "/api/v1/messages", SENDERS),
     ("GET", "/api/v1/messages/{missing}", SENDERS),

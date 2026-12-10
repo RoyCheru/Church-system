@@ -19,6 +19,8 @@ class Audience(BaseModel):
     kind: Kind
     department_id: uuid.UUID | None = None
     member_ids: list[uuid.UUID] = Field(default_factory=list, max_length=2000)
+    #: People the sender unticked: left out of this message only (ADR-054).
+    excluded_ids: list[uuid.UUID] = Field(default_factory=list, max_length=2000)
 
     @model_validator(mode="after")
     def _shape(self) -> "Audience":
@@ -74,6 +76,11 @@ def skip_reason(m: Member) -> str | None:
     if not m.phone:
         return "no_phone"
     return None
+
+
+def reason_for(m: Member, left_out: frozenset[uuid.UUID] = frozenset()) -> str | None:
+    """``skip_reason``, or ``left_out`` for someone reachable the sender unticked (ADR-054)."""
+    return skip_reason(m) or ("left_out" if m.id in left_out else None)
 
 
 def people(a: Audience) -> list[Member]:
