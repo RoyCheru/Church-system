@@ -96,6 +96,13 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 - **AC1** Network disabled: usher checks in 30 people and adds 2 visitors; on reconnect all sync, no duplicates (automated test).
 - **AC2** Two ushers checking in the same person → one record.
 - **AC3** A member is present for a Sunday if present at any service that date (ADR-013).
+- **Attendance backfill** (refinement R-50 B, 2026-12-10, ADR-052; built in Phase 10b):
+  - Permission `attendance.backfill` (Bishop, Secretary). Window: the current and previous month (setting).
+  - **Per member:** an optional "Attendance this month" set of tick boxes for past Sundays on the add/edit member form.
+  - **Per Sunday:** open a past service and tick the members who were present, reusing the gate register screen. It can be pre-filled from a photo of a paper register (the extraction's attendance mode), reviewed before saving.
+  - Stored as `service_attendance.method = backfill`, audited.
+  - `church_settings.go_live_date`: absence-based follow-up rules only look at Sundays on or after it, or Sundays with backfilled data, so going live doesn't flood alerts.
+  - **AC4** A Secretary backfills two past Sundays; a department leader gets 403; a Sunday outside the window is refused; no absence follow-ups are raised for Sundays before go-live without data.
 
 ### 5.7 Department meetings and registers (Phase 5)
 - Meetings (title, type, date/time, venue) and recurring schedules; job runner creates upcoming meetings.
@@ -123,6 +130,21 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 
 ### 5.11 Member attendance tab (Phase 6)
 - Sunday % this year, last 12 Sundays grid, absences with reasons, per-department meeting attendance, PDF export.
+- **Individual attendance %** (refinement R-50 A, 2026-12-10, ADR-051; built in Phase 10b):
+  - Default period: the calendar month, with previous/next navigation; switcher **This month | Last 3 months | This year**.
+  - Shown as "X of Y Sundays (Z%)".
+  - **Y** = Sundays with a recorded service on or after the person's `first_visit_date` (or join date), leaving out Sundays with no service register. Any service that date = present once (ADR-013).
+  - The member profile shows a 6-month mini trend.
+  - **AC1** A member who first came mid-month is measured only from that Sunday; a Sunday with no service is not in Y.
+
+### 5.11a Absent last Sunday (refinement R-50 C, 2026-12-10, ADR-053; built in Phase 10b)
+- Dashboard card **"Absent last Sunday: N"** → the Attendance screen for that service, **Absent** tab.
+- **Absent** = active members, plus visitors seen in the last 8 weeks (setting), who did not attend that Sunday. Inactive people are left out.
+- Each row: name, category, consecutive Sundays missed, last seen date, reason badge, visitor badge with visit count, departments; **Call / SMS / Log follow-up / Add reason**.
+- Filters: **All | No reason | With reason | Visitors | Missed 2+ | Missed 3+**. Default sort: consecutive Sundays missed, most first.
+- New table `service_absence_reasons` (service_id, member_id, reason, note, recorded_by, recorded_at). A reason can be added by the Bishop or Secretary (church scope) or by the member's department leader (scoped). A logged follow-up outcome may set it.
+- Department leaders get the same view, limited to their department.
+- **AC1** The list matches seeded history with frozen time; a leader sees only their department and cannot add a reason for someone outside it (403/404).
 
 ### 5.12 Follow-up engine and visitor lifecycle (Phase 7)
 - Rules (thresholds in settings, defaults in §6): visitor not returned, member absent Sundays, department meetings missed (→ that department's leader), membership suggestion after N visits, auto-inactive after N weeks (reversible on check-in), auto-close on return.
@@ -190,6 +212,9 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 | Child birthday SMS to guardian | off |
 | "We missed you" SMS | off |
 | Import: max pages per batch / per-day pages | 10 / 50 |
+| Attendance backfill window (R-50) | current + previous month |
+| "Absent last Sunday" includes visitors seen in the last N weeks (R-50) | 8 |
+| Go-live date: absence rules start here (R-50) | not set |
 
 Other rules:
 - "Present on a Sunday" = present at any service that date (ADR-013).

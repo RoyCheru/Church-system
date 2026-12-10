@@ -6,6 +6,9 @@ Each question has an **assumption** we build on until answered, and the **phase*
 
 | # | Question | Working assumption | Needed by |
 |---|---|---|---|
+| Q-50a | R-50 C says reasons can be added by the "pastor/secretary". There is no Pastor role. | The Bishop and Secretary (church-scope `followups.manage`); a future Pastor role gets it by permission. | Phase 10b |
+| Q-50b | Should a backfilled check-in trigger anything (welcome SMS, "returned" notices, membership suggestion)? | It counts as a visit and can close open follow-ups, but sends no SMS and creates no notification by itself. | Phase 10b |
+| Q-50c | Should the church and department attendance rates also start from each person's first visit, like the individual %? | No: only the individual % changes (ADR-051); church and department rates stay as in ADR-041. | Phase 10b |
 | Q-02 | Which domain will be bought, and who manages DNS? | Netlify proxy mode for demos until then (ADR-005). | Phase 11 (ideally earlier for staging) |
 | Q-16 | **For the Bishop:** retention defaults (ADR-024). Also, "finance 7 years": is that a minimum keep (records never deleted, as the brief says) or the point after which named-tithe links to a member are anonymised (amounts kept)? | Minimum keep: finance is never deleted; after 7 years, member links on collections are anonymised. | Phase 11 |
 
@@ -62,3 +65,4 @@ Each question has an **assumption** we build on until answered, and the **phase*
 | R-47 | Approving contact updates | Decided 2026-12-09: per change (old → new), all ticked by default; untick and approve the rest. | ADR-049 |
 | R-48 | SMS consent on contact forms | Decided 2026-12-09: a built-in, non-removable Yes/No question; Yes records consent (method form), No opts out, on approval. | ADR-021, ADR-049 |
 | R-49 | Outside guests at meetings (amends R-29) | Decided 2026-12-10: a register can record someone who is not in the records and needn't be (e.g. a visiting bishop): **name + optional note**, no phone. **Shown, not counted**: "14 of 17 present · 2 outside guests"; the department's percentage is unchanged. Kept **out of Members**, birthday SMS and follow-ups; someone with permission can later turn one into a visitor. Built in Phase 10a with a clear "nobody found" message in guest search. | ADR-040, ADR-050 |
+| R-50 | Attendance refinements (owner, 2026-12-10) | **A** individual % "X of Y Sundays (Z%)", month by default, from first visit/join date, 6-month trend. **B** backfill (`attendance.backfill`, Bishop + Secretary, current + previous month; per member and per Sunday; paper-register photo pre-fill; `method = backfill`; `go_live_date` limits absence rules). **C** "Absent last Sunday" card and Absent tab, filters, reasons in `service_absence_reasons`, leaders scoped. To build in Phase 10b. | ADR-051, ADR-052, ADR-053 |

@@ -16,6 +16,7 @@ Each phase ends with working, tested code, updated docs and a stop for owner rev
 | **9** Finance | Collections with two-person verification; split permissions; monthly summaries; *Giving* tab; statements; audited individual views; Bishop notifications. | Same person can't count & verify; super admin & leaders 403 on finance; every individual view logged. | ✅ approved |
 | **10** Forms | Builder; public form + QR; responses; Excel export; phone matching; approval flow. | Contact update applies only after approval; unmatched → new member. | ✅ approved |
 | **10a** Outside guests at meetings | Outside guests on registers (R-49), offline; "nobody found" in guest search; make visitor. | An outside guest is saved with the register and shown, not counted; guest search says when nobody matches. | ✅ approved |
+| **10b** Attendance refinements (R-50) | Individual % by month with switcher and 6-month trend (ADR-051); attendance backfill + `go_live_date` (ADR-052); "Absent last Sunday" card, Absent tab and service absence reasons (ADR-053). | Backfill is permission- and window-checked; go-live stops false absence alerts; the Absent list matches seeded history; leaders see only their department. | ⬜ plan after owner OK |
 | **11** Hardening & deploy | Security pass, rate limits, headers, validation, indexes, backups, Sentry, logs; retention job (ADR-024); Netlify/Render/Supabase deploy; GitHub Actions cron; `USER_GUIDE.md`. | Works on a real Android phone outdoors; Lighthouse PWA + a11y ≥ 90 on dashboard and gate. | ⬜ |
 
 **Later** (not scheduled): see `IDEAS.md`.
