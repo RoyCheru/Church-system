@@ -143,6 +143,25 @@ def test_send_now_hands_over_once_each_and_retried_ticks_add_nothing(
     assert log is not None and log.actor_id == secretary.id
 
 
+def test_people_list_shows_each_recipient_by_status(
+    client: FlaskClient, auth: Auth, secretary: User, gateway: MockSms
+) -> None:
+    """The message screen's People section (it failed with a 500 when anyone was on it)."""
+    for name in ("Ann Woman", "Beth Woman"):
+        person(name)
+    headers = auth(secretary)
+    msg = send(client, headers, {"kind": "women"})
+    res = client.get(f"/api/v1/messages/{msg['id']}/recipients?page_size=200", headers=headers)
+    assert res.status_code == 200
+    body = res.get_json()
+    assert [r["name"] for r in body["items"]] == ["Ann Woman", "Beth Woman"]
+    assert body["total"] == 2 and all(r["phone"] for r in body["items"])
+    sent = client.get(f"/api/v1/messages/{msg['id']}/recipients?status=sent", headers=headers)
+    assert sent.status_code == 200
+    bad = client.get(f"/api/v1/messages/{msg['id']}/recipients?status=nope", headers=headers)
+    assert bad.status_code == 422
+
+
 def test_batches_resume_after_a_crash_without_resending(
     client: FlaskClient,
     auth: Auth,

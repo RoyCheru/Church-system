@@ -274,7 +274,9 @@ def recipients(message_id: str) -> dict[str, Any]:
     names = dict(
         db.session.execute(
             select(Member.id, Member.full_name).where(Member.id.in_([r.member_id for r in rows]))
-        ).tuples()
+        )
+        .tuples()
+        .all()
     )
     items = [
         {
