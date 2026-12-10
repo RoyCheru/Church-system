@@ -11,14 +11,17 @@ import {
   type SyncItem,
 } from "@/lib/gate/db";
 import {
+  addOutsideGuest,
   addVisitor,
   checkIn,
   draftCount,
   flush,
   markAllPresent,
+  mergeServerGuests,
   mergeServerMarks,
   mergeServerRecords,
   pendingCount,
+  removeOutsideGuest,
   setMark,
   undoCheckIn,
   type ServerMark,
@@ -76,6 +79,11 @@ function fakeServer() {
       if (item.kind === "void") {
         for (const [k, v] of records) if (v === item.attendance_id) records.delete(k);
         return { id: item.id, kind: item.kind, status: "ok" };
+      }
+      if (item.kind === "meeting_guest" || item.kind === "meeting_guest_remove") {
+        const dup = seen.has(item.id);
+        seen.add(item.id);
+        return { id: item.id, kind: item.kind, status: dup ? "duplicate" : "ok" };
       }
       const member = item.kind === "visitor" ? item.id : item.member_id;
       const attId = item.kind === "visitor" ? item.attendance_id : item.id;
@@ -399,5 +407,106 @@ describe("department register marks (ADR-039)", () => {
     await mergeServerMarks(M, [server("m1", "present"), server("m2", "present")]);
     expect((await db.marks.get(markKey(M, "m1")))?.status).toBe("late");
     expect((await db.marks.get(markKey(M, "m2")))?.pending).toBe(false);
+  });
+});
+
+describe("outside guests (R-49, ADR-050)", () => {
+  const M = "meeting-g";
+  const meetingRow = {
+    id: M,
+    department_id: "d",
+    schedule_id: null,
+    title: "Practice",
+    type: "practice" as const,
+    starts_at: new Date().toISOString(),
+    venue: null,
+    locked: false,
+    locks_at: new Date(Date.now() + 48 * 3_600_000).toISOString(),
+    department: { id: "d", name: "Worship", path: ["Worship"], leaders: [] },
+    people: [],
+  };
+  const guests = async () => (await db.meetings.get(M))?.outside_guests ?? [];
+  const kinds = async () => (await db.outbox.toArray()).map((e) => e.item.kind);
+
+  beforeEach(async () => {
+    await db.meetings.put(meetingRow);
+  });
+
+  it("adds offline at once, then syncs once", async () => {
+    await addOutsideGuest(M, "  Bishop   Joyce Anene ", "Guest speaker");
+    const [g] = await guests();
+    expect([g.full_name, g.note, g.pending]).toEqual(["Bishop Joyce Anene", "Guest speaker", true]);
+    expect(await kinds()).toEqual(["meeting_guest"]);
+    const server = fakeServer();
+    expect(await flush(server.send)).toEqual([]);
+    expect((await guests())[0].pending).toBe(false);
+    expect(await pendingCount()).toBe(0);
+  });
+
+  it("removing an unsent guest sends nothing; removing a sent one queues a removal", async () => {
+    const unsent = await addOutsideGuest(M, "Pastor Wekesa", null);
+    await removeOutsideGuest(M, unsent.id);
+    expect(await guests()).toEqual([]);
+    expect(await pendingCount()).toBe(0);
+
+    const sent = await addOutsideGuest(M, "Rev. Otieno", null);
+    await flush(fakeServer().send);
+    await removeOutsideGuest(M, sent.id);
+    expect(await guests()).toEqual([]);
+    expect(await kinds()).toEqual(["meeting_guest_remove"]);
+  });
+
+  it("the server's list merges with this phone's unsent adds and removals", async () => {
+    const mine = await addOutsideGuest(M, "Unsent Guest", null);
+    const server = [
+      { id: "s1", meeting_id: M, full_name: "Other Phone", note: null, added_at: "2026-12-12" },
+      { id: "s2", meeting_id: M, full_name: "Being Removed", note: null, added_at: "2026-12-12" },
+    ];
+    await db.outbox.add({
+      item: {
+        kind: "meeting_guest_remove",
+        id: "q1",
+        meeting_id: M,
+        guest_id: "s2",
+        removed_at: new Date().toISOString(),
+      },
+      created_at: new Date().toISOString(),
+    });
+    await mergeServerGuests(M, server);
+    expect((await guests()).map((g) => [g.id, g.pending])).toEqual([
+      ["s1", false],
+      [mine.id, true],
+    ]);
+  });
+
+  it("a rejected guest is reported and dropped from the phone", async () => {
+    await addOutsideGuest(M, "Late Visitor", null);
+    const problems = await flush(async (items) =>
+      items.map((i) => ({
+        id: i.id,
+        kind: i.kind,
+        status: "rejected" as const,
+        reason: "This register is locked.",
+      })),
+    );
+    expect(problems).toEqual([{ name: "Late Visitor", reason: "This register is locked." }]);
+    expect(await guests()).toEqual([]);
+  });
+
+  it("removed while the add was in flight: the server copy is removed", async () => {
+    const g = await addOutsideGuest(M, "Quick Change", null);
+    const server = fakeServer();
+    let first = true;
+    await flush(async (items) => {
+      if (first) await removeOutsideGuest(M, g.id); // drops the unsent add mid-flight
+      first = false;
+      return server.send(items);
+    });
+    expect(server.calls.map((batch) => batch.map((i) => i.kind))).toEqual([
+      ["meeting_guest"],
+      ["meeting_guest_remove"],
+    ]);
+    expect(await pendingCount()).toBe(0);
+    expect(await guests()).toEqual([]);
   });
 });

@@ -15,6 +15,7 @@ import {
   type LocalMark,
   type MarkStatus,
   type OutboxEntry,
+  type OutsideGuest,
   type SyncItem,
   type VisitorItem,
 } from "@/lib/gate/db";
@@ -31,6 +32,8 @@ export type SyncResult = {
   /** meeting_mark: the mark as the server now has it (the winner, ADR-039). */
   mark?: ServerMark;
 };
+
+export type ServerGuest = Omit<OutsideGuest, "pending">;
 
 export type ServerMark = {
   id: string;
@@ -188,6 +191,20 @@ export async function flush(
           // Undone on the phone while this batch was in flight. If the record is ours (not another
           // usher's earlier one), the server now has it, so void it.
           // A newer mark replaced a meeting_mark in flight: the newer one wins by time (ADR-039).
+          // An outside guest removed on the phone while their add was in flight: remove them.
+          if (entry.item.kind === "meeting_guest" && result.status !== "rejected") {
+            await db.outbox.add({
+              item: {
+                kind: "meeting_guest_remove",
+                id: uuid(),
+                meeting_id: entry.item.meeting_id,
+                guest_id: entry.item.id,
+                removed_at: nowIso(),
+              },
+              created_at: nowIso(),
+            });
+            continue;
+          }
           if (
             entry.item.kind !== "void" &&
             entry.item.kind !== "meeting_mark" &&
@@ -224,6 +241,24 @@ async function applyResult(entry: OutboxEntry, r: SyncResult, problems: Problem[
     }
     if (r.mark) await db.marks.put(fromServer(r.mark));
     return;
+  }
+  if (item.kind === "meeting_guest") {
+    const meeting = await db.meetings.get(item.meeting_id);
+    if (r.status === "rejected") {
+      problems.push({ name: item.full_name, reason: r.reason ?? "Not accepted." });
+    }
+    if (!meeting) return;
+    const guests = (meeting.outside_guests ?? []).flatMap((g) =>
+      g.id !== item.id ? [g] : r.status === "rejected" ? [] : [{ ...g, pending: false }],
+    );
+    await db.meetings.put({ ...meeting, outside_guests: guests });
+    return;
+  }
+  if (item.kind === "meeting_guest_remove") {
+    if (r.status === "rejected") {
+      problems.push({ name: "Removing a guest", reason: r.reason ?? "Not accepted." });
+    }
+    return; // the register reloads the server's list
   }
   if (item.kind === "void") {
     if (r.status === "rejected") {
@@ -399,4 +434,100 @@ export async function draftCount(meetingId?: string): Promise<number> {
     ? await gateDb().marks.where("meeting_id").equals(meetingId).toArray()
     : await gateDb().marks.toArray();
   return marks.filter((m) => m.pending && !markIsComplete(m)).length;
+}
+
+// --- outside guests (R-49, ADR-050) ---------------------------------------------------------
+
+/** Add someone who is not in the church records. Works offline: no search is needed. */
+export async function addOutsideGuest(
+  meetingId: string,
+  fullName: string,
+  note: string | null,
+): Promise<OutsideGuest> {
+  const db = gateDb();
+  const guest: OutsideGuest = {
+    id: uuid(),
+    meeting_id: meetingId,
+    full_name: fullName.replace(/\s+/g, " ").trim(),
+    note: note?.trim() || null,
+    added_at: nowIso(),
+    pending: true,
+  };
+  await db.transaction("rw", [db.meetings, db.outbox], async () => {
+    const m = await db.meetings.get(meetingId);
+    if (m) await db.meetings.put({ ...m, outside_guests: [...(m.outside_guests ?? []), guest] });
+    await db.outbox.add({
+      item: {
+        kind: "meeting_guest",
+        id: guest.id,
+        meeting_id: meetingId,
+        full_name: guest.full_name,
+        note: guest.note,
+        added_at: guest.added_at,
+      },
+      created_at: guest.added_at,
+    });
+  });
+  return guest;
+}
+
+/** Take an outside guest off the register. Never sent → simply dropped; sent → queued removal. */
+export async function removeOutsideGuest(meetingId: string, guestId: string): Promise<void> {
+  const db = gateDb();
+  await db.transaction("rw", [db.meetings, db.outbox], async () => {
+    const m = await db.meetings.get(meetingId);
+    if (m) {
+      const guests = (m.outside_guests ?? []).filter((g) => g.id !== guestId);
+      await db.meetings.put({ ...m, outside_guests: guests });
+    }
+    const unsent = await db.outbox
+      .filter((e) => e.item.kind === "meeting_guest" && e.item.id === guestId)
+      .primaryKeys();
+    if (unsent.length > 0) {
+      await db.outbox.bulkDelete(unsent);
+      return;
+    }
+    const at = nowIso();
+    await db.outbox.add({
+      item: {
+        kind: "meeting_guest_remove",
+        id: uuid(),
+        meeting_id: meetingId,
+        guest_id: guestId,
+        removed_at: at,
+      },
+      created_at: at,
+    });
+  });
+}
+
+/** The server's outside guests for a meeting, with this phone's unsent adds and removals. */
+export async function mergeServerGuests(meetingId: string, server: ServerGuest[]) {
+  const db = gateDb();
+  await db.transaction("rw", [db.meetings, db.outbox], async () => {
+    const m = await db.meetings.get(meetingId);
+    if (!m) return;
+    const queued = (await db.outbox.toArray()).map((e) => e.item);
+    const removed = new Set(
+      queued.flatMap((i) =>
+        i.kind === "meeting_guest_remove" && i.meeting_id === meetingId ? [i.guest_id] : [],
+      ),
+    );
+    const guests: OutsideGuest[] = server
+      .filter((g) => !removed.has(g.id))
+      .map((g) => ({ ...g, pending: false }));
+    for (const i of queued) {
+      if (i.kind !== "meeting_guest" || i.meeting_id !== meetingId) continue;
+      if (guests.some((g) => g.id === i.id)) continue;
+      guests.push({
+        id: i.id,
+        meeting_id: i.meeting_id,
+        full_name: i.full_name,
+        note: i.note,
+        added_at: i.added_at,
+        pending: true,
+      });
+    }
+    await db.meetings.put({ ...m, outside_guests: guests });
+  });
 }

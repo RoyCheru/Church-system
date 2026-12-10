@@ -16,19 +16,29 @@ import {
   type AbsenceReason,
   type LocalMark,
   type MarkStatus,
+  type OutsideGuest,
   type RosterPerson,
 } from "@/lib/gate/db";
 import { useLive, useMeetingsSync } from "@/lib/gate/hooks";
 import {
   addGuestToRoster,
+  addLockedOutsideGuest,
+  convertOutsideGuest,
   loadRegister,
+  removeLockedOutsideGuest,
   saveLockedEdits,
   searchGuests,
   type GuestHit,
   type LockedChange,
 } from "@/lib/gate/meetings";
-import { markAllPresent, markIsComplete, setMark } from "@/lib/gate/outbox";
-import { meetingWhen, REASONS, registerCounts, STATUSES } from "@/lib/meetings/format";
+import {
+  addOutsideGuest,
+  markAllPresent,
+  markIsComplete,
+  removeOutsideGuest,
+  setMark,
+} from "@/lib/gate/outbox";
+import { meetingWhen, outsideText, REASONS, registerCounts, STATUSES } from "@/lib/meetings/format";
 import { cn } from "@/lib/utils";
 
 type Draft = Pick<LocalMark, "status" | "absence_reason" | "note">;
@@ -207,47 +217,164 @@ function PersonCard({
   );
 }
 
+function OutsideGuestForm({
+  initialName,
+  onAdd,
+  onBack,
+}: {
+  initialName: string;
+  onAdd: (name: string, note: string | null) => Promise<void>;
+  onBack?: () => void;
+}) {
+  const [name, setName] = useState(initialName);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const clean = name.replace(/\s+/g, " ").trim();
+  return (
+    <form
+      aria-label="Outside guest"
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (clean.length < 2) {
+          setError("Write the guest's name.");
+          return;
+        }
+        setBusy(true);
+        setError(null);
+        onAdd(clean, note.trim() || null)
+          .catch((err) =>
+            setError(err instanceof ApiError ? err.message : "Could not add the guest."),
+          )
+          .finally(() => setBusy(false));
+      }}
+    >
+      <p className="text-muted-foreground text-base">
+        Someone who is not in the church records. They are kept with this meeting only and are not
+        counted in the register.
+      </p>
+      <Field label="Name">
+        {(p) => (
+          <TextInput
+            {...p}
+            autoFocus
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label="Note (optional)" hint="For example: guest speaker from Nakuru">
+        {(p) => (
+          <TextInput
+            {...p}
+            maxLength={200}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        )}
+      </Field>
+      <FormError message={error} />
+      <Button type="submit" size="touch" disabled={busy || clean.length < 2}>
+        Add outside guest
+      </Button>
+      {onBack && (
+        <Button type="button" variant="ghost" size="touch" onClick={onBack}>
+          Back to search
+        </Button>
+      )}
+    </form>
+  );
+}
+
 function AddGuest({
   meetingId,
   known,
   online,
+  outsideOnly,
   onAdd,
+  onAddOutside,
 }: {
   meetingId: string;
   known: Set<string>;
   online: boolean;
+  /** Offline, or a locked register being corrected: no search, outside guests only. */
+  outsideOnly: boolean;
   onAdd: (g: GuestHit) => void;
+  onAddOutside: (name: string, note: string | null) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [outside, setOutside] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<GuestHit[]>([]);
+  const [searched, setSearched] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const searching = open && !outside && !outsideOnly && online;
   useEffect(() => {
-    if (!open || q.trim().length < 2) return;
+    if (!searching || q.trim().length < 2) return;
     const t = window.setTimeout(() => {
       searchGuests(meetingId, q)
         .then((items) => {
           setHits(items);
+          setSearched(q);
           setError(null);
         })
         .catch(() => setError("Could not search. Check your connection."));
     }, 300);
     return () => window.clearTimeout(t);
-  }, [open, q, meetingId]);
+  }, [searching, q, meetingId]);
+  const close = () => {
+    setOpen(false);
+    setOutside(false);
+    setQ("");
+    setHits([]);
+    setSearched(null);
+  };
   if (!open) {
     return (
-      <Button variant="outline" size="touch" disabled={!online} onClick={() => setOpen(true)}>
+      <Button variant="outline" size="touch" onClick={() => setOpen(true)}>
         <UserPlus className="size-5" aria-hidden="true" />
-        {online ? "Add guest" : "Add guest (needs a connection)"}
+        {outsideOnly || !online ? "Add outside guest" : "Add guest"}
       </Button>
     );
   }
-  const shown = q.trim().length >= 2 ? hits.filter((h) => !known.has(h.id)) : [];
-  return (
+  const frame = (children: React.ReactNode) => (
     <section
       aria-label="Add guest"
       className="bg-surface border-border flex flex-col gap-3 rounded-2xl border-2 p-4"
     >
+      {children}
+      <Button variant="ghost" size="touch" onClick={close}>
+        Done
+      </Button>
+    </section>
+  );
+  if (outside || outsideOnly || !online) {
+    return frame(
+      <>
+        {!online && !outsideOnly && (
+          <Notice tone="neutral">
+            Offline: searching the church records needs a connection. You can still add an outside
+            guest.
+          </Notice>
+        )}
+        <OutsideGuestForm
+          initialName={q.trim()}
+          onAdd={async (name, note) => {
+            await onAddOutside(name, note);
+            close();
+          }}
+          onBack={outside && online && !outsideOnly ? () => setOutside(false) : undefined}
+        />
+      </>,
+    );
+  }
+  const typed = q.trim().length >= 2;
+  const shown = typed ? hits.filter((h) => !known.has(h.id)) : [];
+  const nobody = typed && searched === q && shown.length === 0 && !error;
+  return frame(
+    <>
       <div className="flex items-center gap-2">
         <Search className="text-muted-foreground size-5" aria-hidden="true" />
         <TextInput
@@ -259,6 +386,11 @@ function AddGuest({
         />
       </div>
       <FormError message={error} />
+      {nobody && (
+        <p role="status" className="text-base font-bold">
+          Nobody by that name in the church records.
+        </p>
+      )}
       <ul className="flex flex-col gap-1">
         {shown.map((h) => (
           <li key={h.id} className="flex min-h-12 items-center justify-between gap-3">
@@ -274,8 +406,7 @@ function AddGuest({
               aria-label={`Add ${h.full_name}`}
               onClick={() => {
                 onAdd(h);
-                setQ("");
-                setOpen(false);
+                close();
               }}
             >
               Add
@@ -283,10 +414,126 @@ function AddGuest({
           </li>
         ))}
       </ul>
-      <Button variant="ghost" size="touch" onClick={() => setOpen(false)}>
-        Done
+      <Button
+        variant={nobody ? "default" : "outline"}
+        size="touch"
+        className="h-auto py-2 whitespace-normal"
+        onClick={() => setOutside(true)}
+      >
+        {typed
+          ? `Add "${q.trim()}" as an outside guest`
+          : "Not in the records? Add an outside guest"}
       </Button>
-    </section>
+    </>,
+  );
+}
+
+function OutsideGuestCard({
+  guest,
+  canRemove,
+  canConvert,
+  onRemove,
+  onConvert,
+}: {
+  guest: OutsideGuest;
+  canRemove: boolean;
+  canConvert: boolean;
+  onRemove: () => Promise<void>;
+  onConvert: (d: { gender: "male" | "female"; age_group: "adult" | "child" }) => Promise<void>;
+}) {
+  const [converting, setConverting] = useState(false);
+  const [gender, setGender] = useState<"male" | "female" | null>(null);
+  const [age, setAge] = useState<"adult" | "child">("adult");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    fn()
+      .catch((e) => setError(e instanceof ApiError ? e.message : "Could not save. Try again."))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <li
+      aria-label={guest.full_name}
+      className="bg-surface border-border flex flex-col gap-3 rounded-2xl border-2 border-dashed px-3 py-3"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 basis-40 flex-col">
+          <span className="text-lg font-bold">{guest.full_name}</span>
+          <span className="text-muted-foreground text-base">
+            Outside guest{guest.note ? ` · ${guest.note}` : ""}
+            {guest.pending ? " · not sent yet" : ""}
+          </span>
+        </div>
+        {canConvert && !converting && !guest.pending && (
+          <Button
+            variant="outline"
+            size="touch"
+            disabled={busy}
+            onClick={() => setConverting(true)}
+          >
+            Make visitor
+          </Button>
+        )}
+        {canRemove && (
+          <Button
+            variant="ghost"
+            size="touch"
+            disabled={busy}
+            aria-label={`Remove ${guest.full_name}`}
+            onClick={() => run(onRemove)}
+          >
+            Remove
+          </Button>
+        )}
+      </div>
+      {converting && (
+        <div className="flex flex-col gap-2">
+          <p className="text-base">
+            Add {guest.full_name} to the church records as a visitor, marked present at this
+            meeting.
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Gender">
+            {(["male", "female"] as const).map((g) => (
+              <Button
+                key={g}
+                variant={gender === g ? "default" : "outline"}
+                size="touch"
+                aria-pressed={gender === g}
+                onClick={() => setGender(g)}
+              >
+                {g === "male" ? "Male" : "Female"}
+              </Button>
+            ))}
+            {(["adult", "child"] as const).map((a) => (
+              <Button
+                key={a}
+                variant={age === a ? "default" : "outline"}
+                size="touch"
+                aria-pressed={age === a}
+                onClick={() => setAge(a)}
+              >
+                {a === "adult" ? "Adult" : "Child"}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="touch"
+              disabled={busy || !gender}
+              onClick={() => gender && run(() => onConvert({ gender, age_group: age }))}
+            >
+              Add as visitor
+            </Button>
+            <Button variant="ghost" size="touch" onClick={() => setConverting(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      <FormError message={error} />
+    </li>
   );
 }
 
@@ -310,7 +557,13 @@ export function MeetingRegister({ meetingId }: { meetingId: string }) {
   const queued = useLive(
     () =>
       gateDb()
-        .outbox.filter((e) => e.item.kind === "meeting_mark" && e.item.meeting_id === meetingId)
+        .outbox.filter(
+          (e) =>
+            (e.item.kind === "meeting_mark" ||
+              e.item.kind === "meeting_guest" ||
+              e.item.kind === "meeting_guest_remove") &&
+            e.item.meeting_id === meetingId,
+        )
         .count(),
     [meetingId],
     0,
@@ -332,6 +585,7 @@ export function MeetingRegister({ meetingId }: { meetingId: string }) {
 
   const byMember = useMemo(() => new Map(marks.map((m) => [m.member_id, m])), [marks]);
   const people = useMemo(() => meeting?.people ?? [], [meeting]);
+  const outsiders = useMemo(() => meeting?.outside_guests ?? [], [meeting]);
   const counts = useMemo(
     () =>
       registerCounts(
@@ -360,6 +614,25 @@ export function MeetingRegister({ meetingId }: { meetingId: string }) {
   const readOnly = locked && !editing;
   const draftOf = (id: string): Draft | undefined => changes[id] ?? byMember.get(id);
   const unmarked = people.filter((p) => !byMember.has(p.id)).map((p) => p.id);
+  const lockedNote = (): string => {
+    const note = editNote.trim();
+    if (!note) throw new ApiError(400, "note_required", "Write why you are changing it first.");
+    return note;
+  };
+  const addOutside = async (name: string, note: string | null) => {
+    if (editing) {
+      await addLockedOutsideGuest(meeting.id, { full_name: name, note }, lockedNote());
+      return;
+    }
+    await addOutsideGuest(meeting.id, name, note);
+  };
+  const removeOutside = async (g: OutsideGuest) => {
+    if (editing) {
+      await removeLockedOutsideGuest(g.id, lockedNote());
+      return;
+    }
+    await removeOutsideGuest(meeting.id, g.id);
+  };
 
   const change = (person: RosterPerson, d: Draft) => {
     if (editing) {
@@ -486,6 +759,11 @@ export function MeetingRegister({ meetingId }: { meetingId: string }) {
           {counts.late > 0 && (
             <span className="text-muted-foreground font-normal"> · {counts.late} late</span>
           )}
+          {outsiders.length > 0 && (
+            <span className="text-muted-foreground font-normal">
+              {outsideText(outsiders.length)}
+            </span>
+          )}
         </h2>
         {!locked && (
           <Button
@@ -516,16 +794,44 @@ export function MeetingRegister({ meetingId }: { meetingId: string }) {
         ))}
       </ul>
 
-      {!locked && (
+      {outsiders.length > 0 && (
+        <section aria-label="Outside guests" className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold">
+            Outside guests · {outsiders.length}
+            <span className="text-muted-foreground block text-base font-normal">
+              Not in the church records. Not counted in the register.
+            </span>
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {outsiders.map((g) => (
+              <OutsideGuestCard
+                key={g.id}
+                guest={g}
+                canRemove={!locked || editing}
+                canConvert={Boolean(meeting.can_convert_guests) && sync.reachable}
+                onRemove={() => removeOutside(g)}
+                onConvert={async (d) => {
+                  await sync.syncNow();
+                  await convertOutsideGuest(g.id, d);
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(!locked || editing) && (
         <AddGuest
           meetingId={meeting.id}
           known={new Set(people.map((p) => p.id))}
           online={sync.reachable}
+          outsideOnly={editing}
           onAdd={(g) =>
             void addGuestToRoster(meeting.id, g).then(() =>
               setMark(meeting.id, g.id, { status: "present", is_guest: true }),
             )
           }
+          onAddOutside={addOutside}
         />
       )}
 
@@ -575,7 +881,7 @@ export function MeetingRegister({ meetingId }: { meetingId: string }) {
               ? "Save changes"
               : counts.needsReason > 0
                 ? `Pick a reason for ${counts.needsReason} absent`
-                : `Save register · ${counts.came} of ${counts.total} present`}
+                : `Save register · ${counts.came} of ${counts.total} present${outsideText(outsiders.length)}`}
           </Button>
           {!editing && !sync.reachable && (
             <p className="text-muted-foreground mt-1 text-center text-sm">

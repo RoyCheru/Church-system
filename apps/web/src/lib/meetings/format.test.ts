@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalMark } from "@/lib/gate/db";
-import { meetingWhen, registerCounts } from "@/lib/meetings/format";
+import { meetingWhen, outsideText, registerCounts } from "@/lib/meetings/format";
 
 const mark = (status: LocalMark["status"], extra: Partial<LocalMark> = {}): LocalMark => ({
   key: "k",
@@ -40,5 +40,13 @@ describe("meeting format", () => {
       marked: 5,
       total: 9,
     });
+  });
+});
+
+describe("outsideText", () => {
+  it("is shown beside the counts only when there are outside guests", () => {
+    expect(outsideText(0)).toBe("");
+    expect(outsideText(1)).toBe(" · 1 outside guest");
+    expect(outsideText(2)).toBe(" · 2 outside guests");
   });
 });

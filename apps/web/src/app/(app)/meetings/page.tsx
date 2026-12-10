@@ -19,7 +19,13 @@ import { hasAny } from "@/lib/auth/permissions";
 import { gateDb, type LocalMark, type MeetingType } from "@/lib/gate/db";
 import { useLive, useMeetingsSync } from "@/lib/gate/hooks";
 import type { MeetingSummary } from "@/lib/gate/meetings";
-import { MEETING_TYPES, meetingWhen, nairobiDay, registerCounts } from "@/lib/meetings/format";
+import {
+  MEETING_TYPES,
+  meetingWhen,
+  nairobiDay,
+  outsideText,
+  registerCounts,
+} from "@/lib/meetings/format";
 import { useDepartments } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +39,7 @@ function flatten(nodes: DepartmentNode[], prefix = ""): { id: string; name: stri
 function statusLine(m: MeetingSummary, now: Date): string | null {
   const c = m.counts;
   if (c.marked === 0) return new Date(m.starts_at) > now ? null : "Register not taken";
-  return `${c.present} of ${c.total} present`;
+  return `${c.present} of ${c.total} present${outsideText(c.outside_guests)}`;
 }
 
 function MeetingRow({ m, now }: { m: MeetingSummary; now: Date }) {
@@ -204,6 +210,7 @@ function useLocalSummaries(): MeetingSummary[] {
             absent: c.absentWithReason + c.needsReason,
             marked: c.marked,
             total: c.total,
+            outside_guests: m.outside_guests?.length ?? 0,
           },
         };
       }),

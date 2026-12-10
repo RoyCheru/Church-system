@@ -70,7 +70,39 @@ export type MeetingMarkItem = {
   note: string | null;
   marked_at: string;
 };
-export type SyncItem = CheckinItem | VoidItem | VisitorItem | MeetingMarkItem;
+/** An outside guest added on this phone (R-49, ADR-050): not in the church records. */
+export type MeetingGuestItem = {
+  kind: "meeting_guest";
+  id: string; // the guest's own id
+  meeting_id: string;
+  full_name: string;
+  note: string | null;
+  added_at: string;
+};
+export type MeetingGuestRemoveItem = {
+  kind: "meeting_guest_remove";
+  id: string; // the queue item's own id
+  meeting_id: string;
+  guest_id: string;
+  removed_at: string;
+};
+export type SyncItem =
+  | CheckinItem
+  | VoidItem
+  | VisitorItem
+  | MeetingMarkItem
+  | MeetingGuestItem
+  | MeetingGuestRemoveItem;
+
+export type OutsideGuest = {
+  id: string;
+  meeting_id: string;
+  full_name: string;
+  note: string | null;
+  added_at: string;
+  /** Not yet confirmed by the server. */
+  pending?: boolean;
+};
 
 export type RosterPerson = {
   id: string;
@@ -94,7 +126,10 @@ export type LocalMeeting = {
   locks_at: string;
   department: { id: string; name: string; path: string[]; leaders: string[] };
   people: RosterPerson[];
+  /** Outside guests (R-49): shown with the register, never counted. */
+  outside_guests?: OutsideGuest[];
   can_manage?: boolean;
+  can_convert_guests?: boolean;
 };
 
 export type LocalMark = {

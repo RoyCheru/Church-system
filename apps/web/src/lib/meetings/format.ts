@@ -90,3 +90,9 @@ export function registerCounts(marks: LocalMark[], total: number): RegisterCount
   }
   return { came, late, absentWithReason, needsReason, marked: marks.length, total };
 }
+
+/** " · 2 outside guests": shown beside a register's counts, never in them (R-49). */
+export function outsideText(n: number | undefined): string {
+  if (!n) return "";
+  return ` · ${n} outside ${n === 1 ? "guest" : "guests"}`;
+}

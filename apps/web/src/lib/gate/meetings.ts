@@ -12,7 +12,12 @@ import {
   type MarkStatus,
   type MeetingType,
 } from "@/lib/gate/db";
-import { mergeServerMarks, type ServerMark } from "@/lib/gate/outbox";
+import {
+  mergeServerGuests,
+  mergeServerMarks,
+  type ServerGuest,
+  type ServerMark,
+} from "@/lib/gate/outbox";
 
 export type MeetingCounts = {
   present: number;
@@ -20,6 +25,8 @@ export type MeetingCounts = {
   absent: number;
   marked: number;
   total: number;
+  /** Shown beside the counts, never in them (R-49). */
+  outside_guests: number;
 };
 
 export type MeetingSummary = {
@@ -36,15 +43,23 @@ export type MeetingSummary = {
   counts: MeetingCounts;
 };
 
-type PackMeeting = Omit<LocalMeeting, "can_manage"> & { marks: ServerMark[] };
+type PackMeeting = Omit<LocalMeeting, "can_manage" | "can_convert_guests" | "outside_guests"> & {
+  marks: ServerMark[];
+  outside_guests: ServerGuest[];
+};
 
 export type RegisterView = {
-  meeting: Omit<LocalMeeting, "department" | "people" | "can_manage">;
+  meeting: Omit<
+    LocalMeeting,
+    "department" | "people" | "can_manage" | "can_convert_guests" | "outside_guests"
+  >;
   department: LocalMeeting["department"];
   people: LocalMeeting["people"];
   marks: ServerMark[];
+  outside_guests: ServerGuest[];
   counts: MeetingCounts;
   can_manage: boolean;
+  can_convert_guests: boolean;
 };
 
 const PACK_AT = "meetings_pack_at";
@@ -58,7 +73,11 @@ export async function refreshMeetingsPack(): Promise<number> {
   );
   const queued = new Set(
     (await db.outbox.toArray()).flatMap((e) =>
-      e.item.kind === "meeting_mark" ? [e.item.meeting_id] : [],
+      e.item.kind === "meeting_mark" ||
+      e.item.kind === "meeting_guest" ||
+      e.item.kind === "meeting_guest_remove"
+        ? [e.item.meeting_id]
+        : [],
     ),
   );
   await db.transaction("rw", [db.meetings, db.marks, db.meta], async () => {
@@ -83,12 +102,21 @@ export async function refreshMeetingsPack(): Promise<number> {
       // Marks merge below (they need their own transaction); the meeting row keeps the rest.
       const m: Partial<PackMeeting> = { ...entry };
       delete m.marks;
+      delete m.outside_guests;
       const existing = await db.meetings.get(entry.id);
-      await db.meetings.put({ ...(m as LocalMeeting), can_manage: existing?.can_manage });
+      await db.meetings.put({
+        ...(m as LocalMeeting),
+        outside_guests: existing?.outside_guests,
+        can_manage: existing?.can_manage,
+        can_convert_guests: existing?.can_convert_guests,
+      });
     }
     await setMeta(PACK_AT, pack.as_of);
   });
-  for (const m of pack.meetings) await mergeServerMarks(m.id, m.marks);
+  for (const m of pack.meetings) {
+    await mergeServerMarks(m.id, m.marks);
+    await mergeServerGuests(m.id, m.outside_guests ?? []);
+  }
   return pack.meetings.length;
 }
 
@@ -96,20 +124,25 @@ export async function packAge(): Promise<string | undefined> {
   return getMeta<string>(PACK_AT);
 }
 
-function storeRegister(view: RegisterView): LocalMeeting {
-  return {
+async function storeRegister(view: RegisterView): Promise<void> {
+  const db = gateDb();
+  const existing = await db.meetings.get(view.meeting.id);
+  await db.meetings.put({
     ...view.meeting,
     department: view.department,
     people: view.people,
+    outside_guests: existing?.outside_guests,
     can_manage: view.can_manage,
-  };
+    can_convert_guests: view.can_convert_guests,
+  });
+  await mergeServerMarks(view.meeting.id, view.marks);
+  await mergeServerGuests(view.meeting.id, view.outside_guests ?? []);
 }
 
 /** Load one register from the server into the phone (any date the user may see). */
 export async function loadRegister(meetingId: string): Promise<RegisterView> {
   const view = await api<RegisterView>(`/api/v1/meetings/${meetingId}/register`);
-  await gateDb().meetings.put(storeRegister(view));
-  await mergeServerMarks(meetingId, view.marks);
+  await storeRegister(view);
   return view;
 }
 
@@ -130,10 +163,47 @@ export async function saveLockedEdits(
     method: "PUT",
     json: { marks, note },
   });
-  const db = gateDb();
-  await db.meetings.put(storeRegister(view));
-  await db.marks.bulkDelete(marks.map((m) => `${meetingId}:${m.member_id}`));
-  await mergeServerMarks(meetingId, view.marks);
+  await gateDb().marks.bulkDelete(marks.map((m) => `${meetingId}:${m.member_id}`));
+  await storeRegister(view);
+  return view;
+}
+
+/** A locked register's outside guests change online only, with a note (ADR-050). */
+export async function addLockedOutsideGuest(
+  meetingId: string,
+  guest: { full_name: string; note: string | null },
+  editNote: string,
+): Promise<RegisterView> {
+  const view = await api<RegisterView>(`/api/v1/meetings/${meetingId}/outside-guests`, {
+    method: "POST",
+    json: { ...guest, edit_note: editNote },
+  });
+  await storeRegister(view);
+  return view;
+}
+
+export async function removeLockedOutsideGuest(
+  guestId: string,
+  editNote: string,
+): Promise<RegisterView> {
+  const view = await api<RegisterView>(`/api/v1/meeting-guests/${guestId}`, {
+    method: "DELETE",
+    json: { edit_note: editNote },
+  });
+  await storeRegister(view);
+  return view;
+}
+
+/** The church office turns an outside guest into a visitor, marked present here (R-49). */
+export async function convertOutsideGuest(
+  guestId: string,
+  details: { gender: "male" | "female"; age_group: "adult" | "child" },
+): Promise<RegisterView> {
+  const view = await api<RegisterView>(`/api/v1/meeting-guests/${guestId}/convert`, {
+    method: "POST",
+    json: details,
+  });
+  await storeRegister(view);
   return view;
 }
 
