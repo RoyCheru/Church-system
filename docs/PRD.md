@@ -159,6 +159,7 @@ Notation: **AC** = acceptance criterion. Every AC with data access implies a ser
 - Compose: audience chips (Everyone, Men, Women, department, Absentees, Visitors, custom), templates with variables, character counter + SMS units, recipient count, cost estimate (rate in settings), send now / schedule.
 - Delivery tracking via Africa's Talking webhook (queued/sent/delivered/failed + reason); history with stacked status bar; resend to failed; credit balance.
 - Automatic: event reminders, welcome visitor, birthday (adults with full DOB), child birthday to guardian (separate toggle, default off, ADR-025), "we missed you" (optional) — each toggleable.
+- **Review recipients (R-51):** before sending or scheduling, the sender can open the audience's list and untick people. They are left out of this message only (shown as "Left out" on its People list). The count and cost update. Future messages are unaffected (ADR-054).
 - Every SMS ends with a short opt-out line (ADR-021).
 - Opt-out respected; rate-limited batches; idempotency key per message+recipient.
 - **AC1** Sandbox send shows delivered/failed from the webhook.

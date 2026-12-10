@@ -474,3 +474,16 @@ Everyone with a dashboard sees whole-church events and their departments' events
 - **Where it shows:** the dashboard card "Absent last Sunday: N" links to the service's Absent tab. Department leaders see the same, limited to their department and sub-teams.
 
 **Consequences.** Sunday absence reasons become data that the monthly report's absence reasons can include alongside meeting reasons. The follow-up rules (ADR-044) can use the same consecutive-missed count.
+
+## ADR-054 — Leaving people out of one message
+**Date:** 2026-12-10 · **Status:** proposed, built (R-51; Phase 10c)
+
+**Decision.**
+- **Where:** on the compose screen, before Send or Schedule. "Review recipients (N)" lists everyone in the chosen audience, with a tick beside each. Unticking leaves the person out.
+- **Scope:** this message only. Nobody's opt-out or consent changes; they still get future messages.
+- **Storage:** the audience carries `excluded_ids`. Each left-out person still gets a recipient row: status `skipped`, `skip_reason = left_out`, no phone or text, no cost. The message's People list shows "Left out by <sender>", and the audit entry records how many were left out.
+- **Checks:** a left-out id that is not in the audience is ignored. If everyone reachable is left out, the send is refused ("Nobody in this audience can receive SMS.").
+- **Scheduled messages:** the list is fixed when the message is created, as today. To change it, cancel and create again.
+
+**Consequences.** No migration: `skip_reason` is free text with no CHECK. Resending to failed numbers never includes left-out people, because they never failed.
+
