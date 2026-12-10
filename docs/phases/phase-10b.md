@@ -1,6 +1,6 @@
 # Phase 10b: Attendance refinements (R-50)
 
-Status: built, awaiting approval · Started 2026-12-10
+Status: ✅ approved 2026-12-10 · Started 2026-12-10
 
 ## Goal
 Three owner refinements to attendance (R-50):

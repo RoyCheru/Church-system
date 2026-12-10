@@ -1,6 +1,6 @@
 # Phase 10c: Review recipients (R-51)
 
-Status: built, awaiting approval · Started 2026-12-10
+Status: ✅ approved 2026-12-10 · Started 2026-12-10
 
 ## Goal
 Before an SMS goes out, the sender can see who is in the audience and leave people out of this one message.
