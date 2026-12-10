@@ -541,7 +541,7 @@ def test_review_list_and_leaving_people_out_of_one_message(
     ann, beth, cara = person("Ann Woman"), person("Beth Woman"), person("Cara Woman")
     nophone = person("Dora Woman", phone=None)
     h = auth(secretary)
-    women = {"kind": "women"}
+    women: dict[str, object] = {"kind": "women"}
     listed = client.post("/api/v1/messages/audience-people", json={"audience": women}, headers=h)
     assert listed.status_code == 200
     items = listed.get_json()["items"]
@@ -554,7 +554,10 @@ def test_review_list_and_leaving_people_out_of_one_message(
     assert [i["skip_reason"] for i in items] == [None, None, None, "no_phone"]
 
     stranger = uuid.uuid4()  # not in the audience: ignored
-    audience = {**women, "excluded_ids": [str(beth.id), str(nophone.id), str(stranger)]}
+    audience: dict[str, object] = {
+        **women,
+        "excluded_ids": [str(beth.id), str(nophone.id), str(stranger)],
+    }
     pv = client.post(
         "/api/v1/messages/preview", json={"audience": audience, "body": "Hi"}, headers=h
     ).get_json()
@@ -568,7 +571,7 @@ def test_review_list_and_leaving_people_out_of_one_message(
     assert rows[beth.id].phone is None and rows[beth.id].cost_cents == 0
     assert rows[nophone.id].skip_reason == "no_phone"
     log = db.session.scalar(select(AuditLog).where(AuditLog.action == "message.sent"))
-    assert log is not None and log.after["left_out"] == 1
+    assert log is not None and log.after is not None and log.after["left_out"] == 1
 
     people = client.get(
         f"/api/v1/messages/{msg['id']}/recipients?status=skipped", headers=h
