@@ -1,6 +1,6 @@
 # Phase 10c: Review recipients (R-51)
 
-Status: in progress · Started 2026-12-10
+Status: built, awaiting approval · Started 2026-12-10
 
 ## Goal
 Before an SMS goes out, the sender can see who is in the audience and leave people out of this one message.
@@ -44,3 +44,19 @@ A message's People list never loaded: the recipients endpoint failed with a 500 
 - People unticked before sending get no SMS and show as "Left out".
 - The count and cost on the compose screen match what is sent.
 - `make check` is green, and the docs and CHANGELOG are updated.
+
+## Outcome (2026-12-10)
+- **API:**
+  - `excluded_ids` on the audience;
+  - `aud.reason_for` (an existing skip reason first, else `left_out`);
+  - `POST /messages/audience-people`;
+  - the preview, send and audit changes.
+  - No migration.
+- **Web:**
+  - `ReviewRecipients` on the compose form (search, Tick all / Untick all, greyed unreachable people);
+  - "Left out by <sender>" on the message's People list.
+  - Changing the audience clears the left-out list.
+- **Tests:**
+  - pytest: 2 new tests and 1 permission matrix row, plus the People-list test from the fix;
+  - Vitest: 2 new tests;
+  - Playwright: the messages spec reviews the list, unticks one person, schedules, and checks "Left out by" (desktop and mobile).

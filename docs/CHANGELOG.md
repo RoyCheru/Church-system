@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 10c (2026-12-10, R-51)
+- **Review recipients:** on the new message form, "Review recipients" lists everyone in the chosen audience.
+  - Untick anyone the message should not go to; the count, cost and Send button update.
+  - It applies to this message only; their future messages are unaffected.
+  - People with no phone, opted out or consent withdrawn are shown greyed with the reason.
+  - On the message's People list, left-out people show "Left out by <sender>".
+
 ### Added — Phase 10b (2026-12-10, R-50)
 - **Individual attendance:** a member's Attendance tab reads "X of Y Sundays (Z%)":
   - from their first visit or joining;

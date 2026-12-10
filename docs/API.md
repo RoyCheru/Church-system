@@ -261,6 +261,12 @@ Staff routes need **church-scope** `forms.manage` (the Bishop and the Secretary)
 
 The dashboard has a new widget `absent_last_sunday` {date, count, service_id, department_id} (needs `followups.view`, church and department scope).
 
+## Review recipients (Phase 10c, R-51) ✅
+| Method | Path | Permission |
+|---|---|---|
+| POST | `/messages/audience-people` `{audience}` → `{items: [{id, full_name, phone, skip_reason}]}`: everyone in the audience, to review before sending | church-scope `messages.send` |
+| POST | `/messages/preview` and `/messages`: `audience.excluded_ids` (up to 2000) leaves people out of this message only (ADR-054). Preview counts them under `skipped.left_out`; sending gives them a `skipped` row with `skip_reason = left_out` and no SMS; 422 `no_recipients` if nobody reachable is left; the audit entry records `left_out` | church-scope `messages.send` |
+
 ## Data & privacy (Phases 2, 11)
 | Method | Path | Permission |
 |---|---|---|

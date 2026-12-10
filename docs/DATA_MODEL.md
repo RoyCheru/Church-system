@@ -139,7 +139,7 @@ erDiagram
 |---|---|---|
 | `message_templates` | 8 | name, body (variables `{first_name}`, `{church}`, `{event}`, `{date}`, `{time}`, `{child_name}`), kind (custom / welcome / birthday / child_birthday / event_reminder / we_missed_you: the text automatic messages use), created_by, timestamps, deleted_at. |
 | `messages` | 8 | channel (sms), title, audience jsonb, body, template_id, status (scheduled/sending/done/cancelled), scheduled_for, started_at, finished_at, source (manual / `auto:kind`), `auto_key UNIQUE` (each automatic message once), event_id, resend_of, rate_cents, created_by, timestamps. Index (status, scheduled_for). |
-| `message_recipients` | 8 | **id = the gateway message id** (ADR-047), message_id, member_id, phone and text (blanked on anonymisation), units, cost_cents, status (queued/submitted/sent/delivered/failed/skipped/cancelled; forward only), skip_reason, failure_reason, attempts, submitted/sent/delivered/failed_at, updated_at. `UNIQUE (message_id, member_id)`. Never deleted. |
+| `message_recipients` | 8 | **id = the gateway message id** (ADR-047), message_id, member_id, phone and text (blanked on anonymisation), units, cost_cents, status (queued/submitted/sent/delivered/failed/skipped/cancelled; forward only), skip_reason, failure_reason, attempts, submitted/sent/delivered/failed_at, updated_at. `UNIQUE (message_id, member_id)`. Never deleted. `skip_reason` adds `left_out` (unticked by the sender, ADR-054). |
 | `sms_gateway_state` | 8 | Singleton: provider, device id/name, phone_number, last_seen_at, checked_at, last_error, stale, alerted_at (one "phone quiet" alert per outage). |
 
 ### Events & forms
