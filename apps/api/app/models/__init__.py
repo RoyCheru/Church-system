@@ -16,7 +16,7 @@ from app.models.identity import (
     UserRoleDepartment,
 )
 from app.models.imports import ImportBatch, ImportPage, ImportRow
-from app.models.meetings import Meeting, MeetingAttendance, MeetingSchedule
+from app.models.meetings import Meeting, MeetingAttendance, MeetingGuest, MeetingSchedule
 from app.models.messaging import (
     Message,
     MessageRecipient,
@@ -61,6 +61,7 @@ __all__ = [
     "Job",
     "Meeting",
     "MeetingAttendance",
+    "MeetingGuest",
     "MeetingSchedule",
     "Member",
     "Message",

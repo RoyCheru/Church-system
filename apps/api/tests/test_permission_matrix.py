@@ -118,6 +118,10 @@ MATRIX: list[tuple[str, str, set[str]]] = [
     ("GET", "/api/v1/meetings/{missing}", MEETINGS),
     ("PATCH", "/api/v1/meetings/{missing}", MEETINGS),
     ("DELETE", "/api/v1/meetings/{missing}", MEETINGS),
+    # Phase 10a: outside guests (R-49); making one a visitor is for the church office
+    ("POST", "/api/v1/meetings/{missing}/outside-guests", MEETINGS),
+    ("DELETE", "/api/v1/meeting-guests/{missing}", MEETINGS),
+    ("POST", "/api/v1/meeting-guests/{missing}/convert", EDITORS),
     ("GET", "/api/v1/meetings/{missing}/register", MEETINGS),
     ("PUT", "/api/v1/meetings/{missing}/register", MEETINGS),
     ("GET", "/api/v1/meetings/{missing}/guest-search?q=grace", MEETINGS),

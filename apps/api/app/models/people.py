@@ -34,7 +34,9 @@ class Member(UUIDPk, Timestamps, SoftDelete, Base):
             "consent_method IS NULL OR consent_method IN ('form','verbal','paper','app')",
             name="consent_method",
         ),
-        CheckConstraint("source IN ('manual','sheet','image','form','gate','seed')", name="source"),
+        CheckConstraint(
+            "source IN ('manual','sheet','image','form','gate','seed','meeting')", name="source"
+        ),
         Index("ix_members_name_normalised", "name_normalised"),
         Index(
             "ix_members_name_trgm",

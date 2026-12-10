@@ -102,7 +102,7 @@ def test_church_report(client: FlaskClient, auth: Auth, church: dict[str, Any]) 
     ]
     assert r["visitors"] == {"new": 1, "need_followup": 0, "returned": 1, "became_members": 0}
     assert {a["reason"]: a["count"] for a in r["absence_reasons"]} == {"sick": 1, "travel": 1}
-    assert r["meetings"] == {"percent": 50, "present": 2, "marked": 4}
+    assert r["meetings"] == {"percent": 50, "present": 2, "marked": 4, "outside_guests": 0}
     by_dept = {d["name"]: d for d in r["by_department"]}
     assert by_dept["Worship"]["percent"] == 75  # Grace 2/2, Otieno 1/2 → (2/2 + 1/2) / 2
     assert by_dept["Youth"]["percent"] == 50  # (0/2 + 2/2) / 2

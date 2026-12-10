@@ -323,6 +323,27 @@ def meeting_marks(
     return [tuple(r) for r in db.session.execute(stmt)]  # type: ignore[misc]
 
 
+def outside_guests(dept_ids: Population, start: datetime, end: datetime) -> int:
+    """Outside guests at meetings in range (R-49): shown beside the rate, never in it."""
+    from app.models import MeetingGuest
+
+    stmt = (
+        select(func.count())
+        .select_from(MeetingGuest)
+        .join(Meeting, Meeting.id == MeetingGuest.meeting_id)
+        .where(
+            Meeting.deleted_at.is_(None),
+            Meeting.starts_at >= start,
+            Meeting.starts_at < end,
+            MeetingGuest.removed_at.is_(None),
+            MeetingGuest.converted_member_id.is_(None),
+        )
+    )
+    if dept_ids is not None:
+        stmt = stmt.where(Meeting.department_id.in_(list(dept_ids)))
+    return int(db.session.scalar(stmt) or 0)
+
+
 def meeting_rate(marks: Iterable[tuple[Any, ...]]) -> dict[str, Any]:
     total = present = 0
     for _dept, _member, status, *_ in marks:

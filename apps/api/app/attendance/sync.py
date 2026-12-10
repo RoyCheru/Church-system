@@ -78,7 +78,29 @@ class MeetingMark(BaseModel):
     marked_at: datetime
 
 
-Item = Annotated[CheckIn | Void | Visitor | EarlyArrival | MeetingMark, Field(discriminator="kind")]
+class MeetingGuestAdd(BaseModel):
+    """An outside guest added on the phone (R-49, ADR-050). ``id`` is the guest's own id."""
+
+    kind: Literal["meeting_guest"]
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    full_name: str = Field(min_length=2, max_length=120)
+    note: str | None = Field(default=None, max_length=200)
+    added_at: datetime
+
+
+class MeetingGuestRemove(BaseModel):
+    kind: Literal["meeting_guest_remove"]
+    id: uuid.UUID  # the queue item's own id
+    guest_id: uuid.UUID
+    meeting_id: uuid.UUID | None = None  # the phone's bookkeeping; the guest's own meeting is used
+    removed_at: datetime
+
+
+Item = Annotated[
+    CheckIn | Void | Visitor | EarlyArrival | MeetingMark | MeetingGuestAdd | MeetingGuestRemove,
+    Field(discriminator="kind"),
+]
 
 
 class SyncBody(BaseModel):
@@ -314,12 +336,58 @@ def apply_meeting_mark(item: MeetingMark, user: User) -> dict[str, Any]:
     return {"status": status, "mark": mtg.serialise_mark(row)}
 
 
+def _register_meeting(meeting_id: uuid.UUID, user: User) -> Meeting:
+    from app.meetings import service as mtg
+
+    meeting = db.session.get(Meeting, meeting_id)
+    if meeting is None or meeting.deleted_at is not None:
+        raise Rejected("This meeting was removed.")
+    if not mtg.can_take(user, meeting.department_id):
+        raise Rejected("This meeting isn't one of yours.")
+    return meeting
+
+
+def apply_meeting_guest(item: MeetingGuestAdd, user: User) -> dict[str, Any]:
+    from app.meetings import service as mtg
+
+    meeting = _register_meeting(item.meeting_id, user)
+    try:
+        status, g = mtg.add_guest(
+            meeting,
+            guest_id=item.id,
+            full_name=item.full_name,
+            note=item.note,
+            added_at=item.added_at,
+            user=user,
+        )
+    except mtg.MarkRejected as exc:
+        raise Rejected(exc.reason) from exc
+    return {"status": status, "guest": mtg.serialise_guest(g)}
+
+
+def apply_meeting_guest_remove(item: MeetingGuestRemove, user: User) -> dict[str, Any]:
+    from app.meetings import service as mtg
+    from app.models import MeetingGuest
+
+    g = db.session.get(MeetingGuest, item.guest_id)
+    if g is None:
+        raise Rejected("This guest was not found.")
+    meeting = _register_meeting(g.meeting_id, user)
+    try:
+        status = mtg.remove_guest(g, meeting, at=item.removed_at, user=user)
+    except mtg.MarkRejected as exc:
+        raise Rejected(exc.reason) from exc
+    return {"status": status, "guest_id": str(g.id)}
+
+
 HANDLERS: dict[str, Callable[[Any, User], dict[str, Any]]] = {
     "checkin": apply_checkin,
     "void": apply_void,
     "visitor": apply_visitor,
     "early_arrival": apply_early_arrival,
     "meeting_mark": apply_meeting_mark,
+    "meeting_guest": apply_meeting_guest,
+    "meeting_guest_remove": apply_meeting_guest_remove,
 }
 
 

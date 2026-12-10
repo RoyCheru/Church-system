@@ -71,7 +71,8 @@ def kpi_rows(report: dict[str, Any]) -> list[tuple[str, str]]:
         (
             "Meeting attendance",
             _pct(report["meetings"]["percent"])
-            + f" ({report['meetings']['present']} of {report['meetings']['marked']} marks)",
+            + f" ({report['meetings']['present']} of {report['meetings']['marked']} marks)"
+            + _outside(report["meetings"].get("outside_guests", 0)),
         ),
     ]
 
@@ -107,6 +108,13 @@ def _sheet(wb: Workbook, title: str, header: list[str], rows: list[list[Any]]) -
         width = max([len(str(header[i - 1]))] + [len(str(r[i - 1])) for r in rows if len(r) >= i])
         ws.column_dimensions[get_column_letter(i)].width = min(max(10, width + 2), 50)
     ws.freeze_panes = "A2"
+
+
+def _outside(n: int) -> str:
+    """R-49: outside guests are shown beside the meeting rate, never in it."""
+    if not n:
+        return ""
+    return f" · {n} outside {'guest' if n == 1 else 'guests'}"
 
 
 def xlsx(report: dict[str, Any], church_name: str) -> bytes:

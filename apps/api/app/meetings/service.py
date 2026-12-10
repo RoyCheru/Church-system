@@ -29,6 +29,7 @@ from app.models import (
     DepartmentMember,
     Meeting,
     MeetingAttendance,
+    MeetingGuest,
     MeetingSchedule,
     Member,
     User,
@@ -290,7 +291,7 @@ def roster(m: Meeting, marks: list[MeetingAttendance] | None = None) -> list[dic
     ]
 
 
-def counts(marks: list[MeetingAttendance], total: int) -> dict[str, int]:
+def counts(marks: list[MeetingAttendance], total: int, outside: int = 0) -> dict[str, int]:
     present = sum(1 for a in marks if a.status == "present")
     late = sum(1 for a in marks if a.status == "late")
     absent = sum(1 for a in marks if a.status == "absent")
@@ -300,6 +301,7 @@ def counts(marks: list[MeetingAttendance], total: int) -> dict[str, int]:
         "absent": absent,
         "marked": len(marks),
         "total": total,
+        "outside_guests": outside,  # shown beside the counts, never in them (R-49)
     }
 
 
@@ -343,6 +345,7 @@ def leaders(department_id: uuid.UUID) -> list[str]:
 def register(m: Meeting, user: User) -> dict[str, Any]:
     marks = marks_of([m.id])
     people = roster(m, marks)
+    outside = outside_guests_of([m.id])
     dept = get_department(m.department_id)
     return {
         "meeting": serialise(m),
@@ -354,8 +357,10 @@ def register(m: Meeting, user: User) -> dict[str, Any]:
         },
         "people": people,
         "marks": [serialise_mark(a) for a in marks],
-        "counts": counts(marks, len(people)),
+        "outside_guests": [serialise_guest(g) for g in outside],
+        "counts": counts(marks, len(people), len(outside)),
         "can_manage": can_manage(user, m.department_id),
+        "can_convert_guests": can_convert_guests(user),
     }
 
 
@@ -477,6 +482,7 @@ def offline_pack(user: User, now: datetime | None = None) -> dict[str, Any]:
         stmt = stmt.where(Meeting.department_id.in_(depts or [None]))
     meetings = list(db.session.scalars(stmt.order_by(Meeting.starts_at)))
     all_marks = marks_of([m.id for m in meetings])
+    all_guests = outside_guests_of([m.id for m in meetings])
     hours = lock_hours()
     out = []
     for m in meetings:
@@ -493,6 +499,7 @@ def offline_pack(user: User, now: datetime | None = None) -> dict[str, Any]:
                 },
                 "people": roster(m, mine),
                 "marks": [serialise_mark(a) for a in mine],
+                "outside_guests": [serialise_guest(g) for g in all_guests if g.meeting_id == m.id],
             }
         )
     db.session.commit()
@@ -535,3 +542,122 @@ def require_manage(user: User, department_id: uuid.UUID) -> None:
 
 def validation(message: str) -> ApiError:
     return ApiError(422, "validation_error", message)
+
+
+# --- outside guests (R-49, ADR-050) ---------------------------------------------------------
+
+
+def outside_guests_of(meeting_ids: list[uuid.UUID]) -> list[MeetingGuest]:
+    """Outside guests still on these registers: not removed, not turned into a visitor."""
+    if not meeting_ids:
+        return []
+    return list(
+        db.session.scalars(
+            select(MeetingGuest)
+            .where(
+                MeetingGuest.meeting_id.in_(meeting_ids),
+                MeetingGuest.removed_at.is_(None),
+                MeetingGuest.converted_member_id.is_(None),
+            )
+            .order_by(MeetingGuest.added_at, MeetingGuest.id)
+        )
+    )
+
+
+def serialise_guest(g: MeetingGuest) -> dict[str, Any]:
+    return {
+        "id": str(g.id),
+        "meeting_id": str(g.meeting_id),
+        "full_name": g.full_name,
+        "note": g.note,
+        "added_at": g.added_at.isoformat(),
+    }
+
+
+def can_convert_guests(user: User) -> bool:
+    """Turning an outside guest into a visitor creates a member: church-wide permission only."""
+    from app.authz.core import can_church
+
+    return can_church(user, "members.edit") or can_church(user, "visitors.manage")
+
+
+def _guest_view(g: MeetingGuest) -> dict[str, Any]:
+    """Audit view: ids and the note, never the name (ADR-020)."""
+    return {"meeting_id": str(g.meeting_id), "note": g.note, "removed": g.removed_at is not None}
+
+
+def add_guest(
+    m: Meeting,
+    *,
+    guest_id: uuid.UUID,
+    full_name: str,
+    note: str | None,
+    added_at: datetime,
+    user: User,
+    locked_edit: bool = False,
+    edit_note: str | None = None,
+) -> tuple[str, MeetingGuest]:
+    """Add an outside guest. Idempotent by the phone's id; the lock rule is that of marks."""
+    name = " ".join(full_name.split())
+    if len(name) < 2:
+        raise MarkRejected("Write the guest's name.")
+    existing = db.session.get(MeetingGuest, guest_id)
+    if existing is not None:
+        if existing.meeting_id != m.id:
+            raise MarkRejected("This guest belongs to another meeting.")
+        return "duplicate", existing
+    now = utcnow()
+    if added_at.tzinfo is None:
+        added_at = added_at.replace(tzinfo=UTC)
+    at = now if locked_edit else min(added_at, now)
+    if not locked_edit and is_locked(m, now) and at >= lock_time(m):
+        raise MarkRejected("This register is locked.")
+    g = MeetingGuest(
+        id=guest_id,
+        meeting_id=m.id,
+        full_name=name,
+        note=(note or "").strip() or None,
+        added_by=user.id,
+        added_at=at,
+    )
+    db.session.add(g)
+    db.session.flush()
+    audit.record(
+        "meeting_guest.added",
+        "meeting_guest",
+        g.id,
+        after={**_guest_view(g), **({"edit_note": edit_note} if locked_edit else {})},
+        actor=user,
+    )
+    return "ok", g
+
+
+def remove_guest(
+    g: MeetingGuest,
+    m: Meeting,
+    *,
+    at: datetime,
+    user: User,
+    locked_edit: bool = False,
+    edit_note: str | None = None,
+) -> str:
+    if g.removed_at is not None:
+        return "duplicate"
+    if g.converted_member_id is not None:
+        raise MarkRejected("This guest is now a visitor; change their mark instead.")
+    now = utcnow()
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=UTC)
+    when = now if locked_edit else min(at, now)
+    if not locked_edit and is_locked(m, now) and when >= lock_time(m):
+        raise MarkRejected("This register is locked.")
+    g.removed_at = when
+    g.removed_by = user.id
+    audit.record(
+        "meeting_guest.removed",
+        "meeting_guest",
+        g.id,
+        after={**_guest_view(g), **({"edit_note": edit_note} if locked_edit else {})},
+        actor=user,
+    )
+    return "ok"

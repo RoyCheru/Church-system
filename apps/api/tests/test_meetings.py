@@ -228,7 +228,14 @@ def test_register_lists_department_sub_teams_and_roles(
     assert people[leader.member.full_name]["role"] == "Leader"  # type: ignore[union-attr]
     assert body["department"]["path"] == ["Worship Team"]
     assert body["meeting"]["locked"] is False
-    assert body["counts"] == {"present": 0, "late": 0, "absent": 0, "marked": 0, "total": 3}
+    assert body["counts"] == {
+        "present": 0,
+        "late": 0,
+        "absent": 0,
+        "marked": 0,
+        "total": 3,
+        "outside_guests": 0,
+    }
     assert "phone" not in people["Grace Wanjiru"]
 
 
@@ -259,7 +266,14 @@ def test_register_rules_reason_note_late_and_guests(
         mark(guest.id),
     ]
     body = client.put(url, json={"marks": marks}, headers=h).get_json()
-    assert body["counts"] == {"present": 3, "late": 1, "absent": 1, "marked": 4, "total": 5}
+    assert body["counts"] == {
+        "present": 3,
+        "late": 1,
+        "absent": 1,
+        "marked": 4,
+        "total": 5,
+        "outside_guests": 0,
+    }
     by_member = {x["member_id"]: x for x in body["marks"]}
     assert by_member[str(c.id)]["absence_reason"] is None
     assert by_member[str(guest.id)]["is_guest"] is True

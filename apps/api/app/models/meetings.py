@@ -123,3 +123,36 @@ class MeetingAttendance(Base):
     synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class MeetingGuest(Timestamps, Base):
+    """Someone at a meeting who is not in the church records (R-49, ADR-050).
+
+    Name and an optional note only. Never deleted: removal sets ``removed_at``. The id is the
+    phone's UUID, so a repeated sync changes nothing.
+    """
+
+    __tablename__ = "meeting_guests"
+    __table_args__ = (
+        CheckConstraint("length(trim(full_name)) >= 2", name="full_name"),
+        CheckConstraint("(removed_at IS NULL) = (removed_by IS NULL)", name="removed_fields"),
+        Index("ix_meeting_guests_meeting_id", "meeting_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="RESTRICT")
+    )
+    full_name: Mapped[str] = mapped_column(String(120))
+    note: Mapped[str | None] = mapped_column(String(200))
+    added_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    converted_member_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("members.id", ondelete="RESTRICT")
+    )

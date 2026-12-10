@@ -23,7 +23,7 @@ from app.common.time import NAIROBI, utcnow
 from app.errors import ApiError, forbidden, not_found
 from app.extensions import db
 from app.meetings import service as mtg
-from app.models import Meeting, MeetingSchedule, User
+from app.models import Meeting, MeetingGuest, MeetingSchedule, Member, User, normalise_name
 
 bp = Blueprint("meetings", __name__, url_prefix="/api/v1")
 
@@ -216,6 +216,7 @@ def list_meetings() -> dict[str, Any]:
         stmt = stmt.where(Meeting.department_id.in_(depts or [None]))
     meetings = list(db.session.scalars(stmt.order_by(Meeting.starts_at)))
     marks = mtg.marks_of([m.id for m in meetings])
+    guests = mtg.outside_guests_of([m.id for m in meetings])
     hours = mtg.lock_hours()
     names: dict[uuid.UUID, str] = {}
     items = []
@@ -228,7 +229,7 @@ def list_meetings() -> dict[str, Any]:
             {
                 **mtg.serialise(m, hours),
                 "department_name": names[m.department_id],
-                "counts": mtg.counts(mine, total),
+                "counts": mtg.counts(mine, total, sum(1 for g in guests if g.meeting_id == m.id)),
             }
         )
     return {"items": items, "from": start.isoformat(), "to": end.isoformat()}
@@ -422,3 +423,138 @@ def guest_search(meeting_id: str) -> dict[str, Any]:
     user = current_user()
     mtg.get_meeting(user, parse_uuid(meeting_id))
     return {"items": mtg.guest_search(request.args.get("q", ""))}
+
+
+# --- outside guests (R-49, ADR-050) ---------------------------------------------------------
+# The phone adds and removes them through /sync. These routes are for the online register:
+# after the lock they need meetings.manage and a note, as locked marks do.
+
+
+class OutsideGuestBody(BaseModel):
+    id: uuid.UUID | None = None
+    full_name: str = Field(min_length=2, max_length=120)
+    note: str | None = Field(default=None, max_length=200)
+    edit_note: str | None = Field(default=None, max_length=500)
+
+
+class RemoveGuestBody(BaseModel):
+    edit_note: str | None = Field(default=None, max_length=500)
+
+
+def _locked_edit(user: User, m: Meeting, edit_note: str | None) -> tuple[bool, str | None]:
+    if not mtg.is_locked(m):
+        return False, None
+    if not mtg.can_manage(user, m.department_id):
+        raise forbidden("This register is locked. Ask someone who manages meetings to edit it.")
+    note = (edit_note or "").strip()
+    if not note:
+        raise ApiError(400, "note_required", "Editing a locked register needs a note.")
+    return True, note
+
+
+def _guest(user: User, guest_id: str) -> tuple[MeetingGuest, Meeting]:
+    g = db.session.get(MeetingGuest, parse_uuid(guest_id))
+    if g is None:
+        raise not_found("Guest not found.")
+    return g, mtg.get_meeting(user, g.meeting_id)
+
+
+@bp.post("/meetings/<meeting_id>/outside-guests")
+@require("meetings.manage", "meetings.take_register")
+def add_outside_guest(meeting_id: str) -> tuple[dict[str, Any], int]:
+    user = current_user()
+    m = mtg.get_meeting(user, parse_uuid(meeting_id))
+    body = parse_body(OutsideGuestBody)
+    locked, note = _locked_edit(user, m, body.edit_note)
+    try:
+        status, g = mtg.add_guest(
+            m,
+            guest_id=body.id or uuid.uuid4(),
+            full_name=body.full_name,
+            note=body.note,
+            added_at=utcnow(),
+            user=user,
+            locked_edit=locked,
+            edit_note=note,
+        )
+    except mtg.MarkRejected as exc:
+        raise ApiError(422, "validation_error", exc.reason) from exc
+    db.session.commit()
+    return {**mtg.register(m, user), "guest": mtg.serialise_guest(g)}, (
+        201 if status == "ok" else 200
+    )
+
+
+@bp.delete("/meeting-guests/<guest_id>")
+@require("meetings.manage", "meetings.take_register")
+def remove_outside_guest(guest_id: str) -> dict[str, Any]:
+    user = current_user()
+    g, m = _guest(user, guest_id)
+    body = parse_body(RemoveGuestBody)
+    locked, note = _locked_edit(user, m, body.edit_note)
+    try:
+        mtg.remove_guest(g, m, at=utcnow(), user=user, locked_edit=locked, edit_note=note)
+    except mtg.MarkRejected as exc:
+        raise ApiError(409, "conflict", exc.reason) from exc
+    db.session.commit()
+    return mtg.register(m, user)
+
+
+class ConvertGuestBody(BaseModel):
+    gender: Literal["male", "female"]
+    age_group: Literal["adult", "child"] = "adult"
+
+
+@bp.post("/meeting-guests/<guest_id>/convert")
+@require("members.edit", "visitors.manage")
+def convert_outside_guest(guest_id: str) -> tuple[dict[str, Any], int]:
+    """Make an outside guest a visitor (R-49): a member record, marked present at this meeting."""
+    user = current_user()
+    if not mtg.can_convert_guests(user):
+        raise forbidden("Only the church office can add people to the records.")
+    # Church-wide permission: no department scope to check (the Secretary has no registers).
+    g = db.session.get(MeetingGuest, parse_uuid(guest_id))
+    m = db.session.get(Meeting, g.meeting_id) if g is not None else None
+    if g is None or m is None or m.deleted_at is not None:
+        raise not_found("Guest not found.")
+    if g.removed_at is not None or g.converted_member_id is not None:
+        raise ApiError(409, "conflict", "This guest has already been removed or added.")
+    body = parse_body(ConvertGuestBody)
+    now = utcnow()
+    member = Member(
+        full_name=g.full_name,
+        name_normalised=normalise_name(g.full_name),
+        gender=body.gender,
+        age_group=body.age_group,
+        status="visitor",
+        first_visit_date=m.starts_at.astimezone(NAIROBI).date(),
+        consent_status="pending",
+        source="meeting",
+        created_by=user.id,
+    )
+    db.session.add(member)
+    db.session.flush()
+    g.converted_member_id = member.id
+    mtg.apply_mark(
+        m,
+        mark_id=uuid.uuid4(),
+        member_id=member.id,
+        status="present",
+        absence_reason=None,
+        note=None,
+        marked_at=min(g.added_at, now),
+        user=user,
+        locked_edit=mtg.is_locked(m),
+        edit_note="Outside guest added to the records as a visitor.",
+    )
+    audit.record(
+        "member.created",
+        "member",
+        member.id,
+        after={"status": "visitor", "source": "meeting", "meeting_guest_id": str(g.id)},
+    )
+    db.session.commit()
+    return {
+        **mtg.register(m, user),
+        "member": {"id": str(member.id), "full_name": member.full_name},
+    }, 201

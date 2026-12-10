@@ -194,7 +194,10 @@ def monthly(month: date, today: date, department: Department | None) -> dict[str
             for key in REASON_LABELS
             if reasons[key]
         ],
-        "meetings": mx.meeting_rate(marks),
+        "meetings": {
+            **mx.meeting_rate(marks),
+            "outside_guests": mx.outside_guests(pop, start, end),
+        },
         "top_attenders": top,
         "frequent_absentees": absentees,
         "services": services,
