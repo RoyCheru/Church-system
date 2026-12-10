@@ -1,6 +1,6 @@
 # Phase 10b: Attendance refinements (R-50)
 
-Status: in progress · Started 2026-12-10
+Status: built, awaiting approval · Started 2026-12-10
 
 ## Goal
 Three owner refinements to attendance (R-50):
@@ -89,3 +89,25 @@ Three owner refinements to attendance (R-50):
 - Go-live prevents false absence alerts.
 - The Absent list matches seeded history, with leaders limited to their department.
 - The individual % follows ADR-051.
+
+## Outcome (2026-12-10)
+- **API:**
+  - migration 0014 (`service_absence_reasons`, `go_live_date`, method `backfill`, `attendance.backfill` granted to existing Bishop and Secretary roles);
+  - `app/attendance/backfill.py` and `app/attendance/absent.py`;
+  - the go-live date in the follow-up engine;
+  - the individual period and trend in `app/reports`;
+  - the `absent_last_sunday` widget.
+- **Web:**
+  - `/attendance` (Absent and Record attendance tabs, Sunday picker, photo pre-fill) and a nav entry "Attendance";
+  - the member tab's period switcher and trend;
+  - the member form's "Attendance this month";
+  - the dashboard card;
+  - Settings → Automatic rules → Attendance (go-live date, backfill window, visitor weeks);
+  - an optional "Why did they miss Sunday?" when logging a Sunday follow-up.
+- **Tests:**
+  - pytest: 13 new tests, 9 permission matrix rows, the dashboard widget sets updated;
+  - Vitest: 3 new tests (period text, filters), the nav test updated;
+  - Playwright: 3 new tests (backfill, Absent with reason, member tab), on desktop and mobile.
+- **Small deviations:**
+  - Leaders with several departments see them together on the Absent tab, with no switcher. The dashboard card for one department links with that department.
+  - Photos read for pre-fill are not stored. They count toward the daily page limit through an audit entry.

@@ -436,7 +436,7 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Consequences.** Department leaders can record a visiting speaker without creating a member. Guest names are personal data of people who never joined: they are kept only on the meeting record and fall under the retention review (ADR-024) in Phase 11.
 
 ## ADR-051 — Individual attendance %
-**Date:** 2026-12-10 · **Status:** proposed (R-50 A; refines ADR-041 for one person; build in Phase 10b)
+**Date:** 2026-12-10 · **Status:** proposed, built (R-50 A; refines ADR-041 for one person; build in Phase 10b)
 
 **Decision.**
 - A person's Sunday attendance is shown as "X of Y Sundays (Z%)" for a period. The default is the calendar month, with previous/next navigation and a switcher: This month, Last 3 months, This year.
@@ -448,7 +448,7 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Consequences.** People who joined recently are not penalised for Sundays before they came. Sundays with no service register don't count against anyone. One function in `app/reports/metrics.py` computes it for the profile, the PDF and reports.
 
 ## ADR-052 — Attendance backfill and go-live date
-**Date:** 2026-12-10 · **Status:** proposed (R-50 B; build in Phase 10b)
+**Date:** 2026-12-10 · **Status:** proposed, built (R-50 B; build in Phase 10b)
 
 **Decision.**
 - **Who and when:** a new permission `attendance.backfill` (Bishop and Secretary by default, church scope) may record past Sunday attendance within a window: the current and previous month (setting).
@@ -461,7 +461,7 @@ Everyone with a dashboard sees whole-church events and their departments' events
 **Consequences.** History can be completed after go-live without the follow-up engine treating everyone as absent for the weeks before the app was used. Working assumption: a backfilled check-in counts as a visit and can close open follow-ups, but sends no SMS and creates no notification on its own (see R-50 open points).
 
 ## ADR-053 — Absent last Sunday and service absence reasons
-**Date:** 2026-12-10 · **Status:** proposed (R-50 C; build in Phase 10b; rules extend Phase 7)
+**Date:** 2026-12-10 · **Status:** proposed, built (R-50 C; build in Phase 10b; rules extend Phase 7)
 
 **Decision.**
 - **Who is absent:** for a Sunday, active members (status `member`), plus visitors with a Sunday present in the last 8 weeks (setting), who were not present at any service that date. Inactive, anonymised and placeholder people are left out.

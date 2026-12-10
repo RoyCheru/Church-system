@@ -4,6 +4,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates in Afric
 
 ## [Unreleased]
 
+### Added — Phase 10b (2026-12-10, R-50)
+- **Individual attendance:** a member's Attendance tab reads "X of Y Sundays (Z%)":
+  - from their first visit or joining;
+  - by month with previous/next, or Last 3 months / This year;
+  - with a 6-month mini trend.
+  - The member PDF uses the same wording.
+- **Recording past Sundays** (Bishop and Secretary, this month and last; a setting):
+  - the new **Attendance** screen's *Record attendance* tab, which can set up a Sunday the app never saw and pre-fill from a photo of the paper register (reviewed before saving);
+  - or "Attendance this month" tick boxes on the add/edit member form.
+  - Gate check-ins are never changed.
+- **Go-live date** in Settings: absence alerts and "mark inactive" only count Sundays from that date, or earlier Sundays whose attendance was filled in.
+- **Absent last Sunday:**
+  - a dashboard card links to the Attendance screen's *Absent* tab;
+  - the tab lists members and recent visitors who missed, with Sundays missed in a row, last seen, reason, visits and departments, and Call / SMS / Log follow-up / Add reason;
+  - filters: All, No reason, With reason, Visitors, Missed 2+, Missed 3+;
+  - leaders see their department only.
+  - Logging a Sunday follow-up can record why they missed.
+
 ### Added — Phase 10a (2026-12-10)
 - **Outside guests at meetings** (R-49): a register can keep someone who is not in the church records, with an optional note (for example "guest speaker from Nakuru").
   - Works with no connection: added on the phone and synced later.

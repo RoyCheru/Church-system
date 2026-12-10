@@ -245,6 +245,22 @@ Staff routes need **church-scope** `forms.manage` (the Bishop and the Secretary)
 | GET | `/public/forms/{slug}` → title, description, church name, open, questions (no links shown) | public |
 | POST | `/public/forms/{slug}/responses` `{answers: {field_id: value}, website}` → 201 `{ok}` whatever the match. Checked per type (Kenyan phone, choice, date, number, rating 1–5); 410 `form_closed`; `website` is a honeypot (answer dropped); `FORM_RATE_LIMIT` per IP; only a salted IP hash stored | public |
 
+## Attendance refinements (Phase 10b, R-50) ✅
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/members/{id}/attendance?period=month\|3months\|year&month=YYYY-MM` adds `period` {kind, start, end, label, present, sundays, percent, prev_month, next_month} and `trend` (6 months), "X of Y Sundays (Z%)" from the person's first visit or joining (ADR-051) | `members.view` for the member |
+| GET | `/backfill/sundays` → window {start, end} and its Sundays with services and check-in counts | church-scope `attendance.backfill` |
+| POST | `/backfill/sundays/{date}/services` → 201: sets up a past Sunday's services from the service times (one "Sunday service" at 09:00 if none apply); 422 `outside_window` | church-scope `attendance.backfill` |
+| GET · PUT | `/services/{id}/backfill` (PUT `{present: [member ids]}`): everyone live with present/method; ticks become `method = backfill` check-ins, unticks void backfilled ones ("backfill correction"); gate check-ins untouched; returns `saved {added, removed}` | church-scope `attendance.backfill` |
+| POST | `/services/{id}/backfill/photo` (multipart `file`): reads a paper register page (extraction provider) and returns `lines [{written, match}]`; saves nothing; counts toward the daily page limit (429 `daily_page_limit`); audited | church-scope `attendance.backfill` |
+| GET · PUT | `/members/{id}/backfill` (PUT `{dates: [...]}`): the window's Sundays with present/method/has_service; sets up a Sunday's services when needed | church-scope `attendance.backfill` |
+| GET | `/services/{id}/absent?department_id=` → `{date, service_id, visitor_weeks, count, people: [{id, full_name, category, status, consecutive_missed, last_seen, visits, reason, departments, phone (if contacts allowed), followup_id, can_add_reason}]}` (ADR-053) | `followups.view`, scoped |
+| PUT | `/services/{id}/absence-reasons/{member_id}` `{reason, note}` (Other needs a note): one per service and person, a later one replaces it, audited | `followups.manage` for that member |
+| POST | `/followups/{id}/logs` also takes `absence_reason` (Sunday follow-ups): sets the reason for the person's most recent missed Sunday | `followups.manage` |
+| PATCH | `/settings` also takes `go_live_date` (date or null) and `rules.backfill_previous_months` (0–3), `rules.absent_visitor_weeks` (1–26) | `settings.manage`, or `settings.rules` |
+
+The dashboard has a new widget `absent_last_sunday` {date, count, service_id, department_id} (needs `followups.view`, church and department scope).
+
 ## Data & privacy (Phases 2, 11)
 | Method | Path | Permission |
 |---|---|---|

@@ -70,7 +70,7 @@ erDiagram
 ### Settings & platform
 | Table | Ph | Columns / notes |
 |---|---|---|
-| `church_settings` | 1 | Singleton (`id = 1`, CHECK). name, branch, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id (kept for Africa's Talking, unused, R-40), sms_rate_cents (bundle rate, default 0), sms_phone_number, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits. |
+| `church_settings` | 1 | Singleton (`id = 1`, CHECK). name, branch, logo_url, location, timezone (`Africa/Nairobi`), sms_sender_id (kept for Africa's Talking, unused, R-40), sms_rate_cents (bundle rate, default 0), sms_phone_number, `service_times jsonb` ([{weekday, time, title}]), `rules jsonb` (thresholds — see PRD §6), `auto_messages jsonb` (toggles incl. child_birthday_sms), `alert_recipients jsonb` (ADR-023), `retention jsonb` (ADR-024), import limits, `go_live_date` (ADR-052; absence rules count Sundays from here, or earlier ones with backfilled data). |
 | `audit_logs` | 1 | actor_id → users (nullable for system/cron), action, entity, entity_id, before jsonb, after jsonb, ip, request_id, at. Index (entity, entity_id), (actor_id, at). Append-only. |
 | `notifications` | 1 | user_id, kind, title, body, link, read_at. Index (user_id, read_at). |
 | `jobs` | 4 | kind, `dedupe_key UNIQUE`, run_at, status (pending/running/done/failed), attempts (max 3, backoff), last_error, payload jsonb, locked_at, finished_at. Claimed with `FOR UPDATE SKIP LOCKED`; running jobs older than 10 minutes are retried. Index (status, run_at). |
@@ -103,7 +103,8 @@ erDiagram
 | Table | Ph | Columns / notes |
 |---|---|---|
 | `services` | 4 | date (Nairobi local), start_time, title, status (open/closed), created_by, closed_by, closed_at, is_adhoc. Unique (date, start_time). |
-| `service_attendance` | 4 | id (client UUID), service_id, member_id, checked_in_at, checked_in_by, method (gate/early_arrival_by_leader), synced_at, voided_at, voided_by, void_reason (ADR-022; never deleted). **Unique (service_id, member_id) where voided_at is null**. Index (member_id, checked_in_at). |
+| `service_absence_reasons` | 10b | id, service_id, member_id, reason (sick/travel/work/family/no_reason/other), note (required for other), recorded_by, recorded_at. **Unique (service_id, member_id)**: a later reason replaces it, audited (ADR-053). Index (member_id). |
+| `service_attendance` | 4 | id (client UUID), service_id, member_id, checked_in_at, checked_in_by, method (gate/early_arrival_by_leader/backfill, ADR-052), synced_at, voided_at, voided_by, void_reason (ADR-022; never deleted). **Unique (service_id, member_id) where voided_at is null**. Index (member_id, checked_in_at). |
 
 ### Department meetings
 | Table | Ph | Columns / notes |
