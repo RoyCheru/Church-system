@@ -165,7 +165,9 @@ function Body() {
                       <span className="text-muted-foreground text-base">
                         {r.phone ? formatPhone(r.phone) : "No phone"}
                         {r.failure_reason && ` · ${r.failure_reason}`}
-                        {r.skip_reason && ` · ${SKIP_LABEL[r.skip_reason]}`}
+                        {r.skip_reason === "left_out"
+                          ? ` · Left out by ${m.created_by ?? "the sender"}`
+                          : r.skip_reason && ` · ${SKIP_LABEL[r.skip_reason]}`}
                       </span>
                     </span>
                     <span

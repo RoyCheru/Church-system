@@ -50,7 +50,21 @@ test("Secretary: send to a department, schedule and cancel", async ({ page }) =>
   await form.getByLabel("Message").fill(`Women's fellowship on Saturday (${stamp})`);
   await form.getByRole("switch", { name: "Schedule for later" }).click();
   await expect(form.getByLabel("Date and time")).toBeVisible();
-  await form.getByRole("button", { name: /^Schedule for \d+ people$/ }).click();
+
+  // Phase 10c (R-51): review the recipients and leave one person out of this message.
+  const schedule = form.getByRole("button", { name: /^Schedule for \d+ (person|people)$/ });
+  const before = Number((await schedule.textContent())!.match(/\d+/)![0]);
+  await form.getByRole("button", { name: "Review recipients" }).click();
+  const people = form.getByRole("list", { name: "Recipients" });
+  const first = people
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("checkbox", { checked: true }) })
+    .first();
+  const leftOut = (await first.getAttribute("aria-label"))!;
+  await first.getByRole("checkbox").uncheck();
+  await expect(form.getByRole("button", { name: /Review recipients · 1 left out/ })).toBeVisible();
+  await expect(schedule).toHaveText(new RegExp(`^Schedule for ${before - 1} (person|people)$`));
+  await schedule.click();
   await expect(form.getByText(/^Scheduled for /)).toBeVisible();
   const scheduled = recent
     .getByRole("listitem")
@@ -60,6 +74,10 @@ test("Secretary: send to a department, schedule and cancel", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Women", level: 1 })).toBeVisible({
     timeout: 30_000,
   });
+  const list = page.getByRole("list", { name: "People" });
+  await expect(list.getByRole("listitem").filter({ hasText: leftOut })).toContainText(
+    "Left out by",
+  );
   page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Cancel message" }).click();
   await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();

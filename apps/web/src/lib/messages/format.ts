@@ -1,4 +1,10 @@
-import type { Message, RecipientStatus, SkipReason } from "@/lib/messages/types";
+import type {
+  Audience,
+  AudiencePerson,
+  Message,
+  RecipientStatus,
+  SkipReason,
+} from "@/lib/messages/types";
 
 /** ADR-021: every SMS ends with this line; it counts towards the SMS units. Mirrors the API. */
 export const OPT_OUT = " Reply STOP to opt out.";
@@ -54,7 +60,25 @@ export const SKIP_LABEL: Record<SkipReason, string> = {
   opted_out: "asked for no SMS",
   consent_withdrawn: "withdrew consent",
   no_phone: "have no phone number",
+  left_out: "were left out",
 };
+
+/** The audience to send: with the unticked people, in a stable order (ADR-054). */
+export function withLeftOut(audience: Audience, leftOut: ReadonlySet<string>): Audience {
+  return leftOut.size ? { ...audience, excluded_ids: [...leftOut].sort() } : audience;
+}
+
+/** Review list numbers: who can get SMS, and how many of them are still ticked. */
+export function reviewCounts(
+  people: readonly AudiencePerson[],
+  leftOut: ReadonlySet<string>,
+): { reachable: number; ticked: number } {
+  const reachable = people.filter((p) => p.skip_reason === null);
+  return {
+    reachable: reachable.length,
+    ticked: reachable.filter((p) => !leftOut.has(p.id)).length,
+  };
+}
 
 export const STATUS_LABEL: Record<RecipientStatus, string> = {
   queued: "Waiting",

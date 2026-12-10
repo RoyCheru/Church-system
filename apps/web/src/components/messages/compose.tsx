@@ -8,7 +8,8 @@ import { SectionCard } from "@/components/church/section-card";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
 import { plural } from "@/lib/dashboard/format";
-import { SKIP_LABEL, composeUnits, insertAt, kes, when } from "@/lib/messages/format";
+import { ReviewRecipients } from "@/components/messages/review-recipients";
+import { SKIP_LABEL, composeUnits, insertAt, kes, when, withLeftOut } from "@/lib/messages/format";
 import {
   mk,
   useAudiences,
@@ -65,6 +66,8 @@ export function ComposeCard({ onSent }: { onSent?: (m: Message) => void }) {
   const templates = useTemplates();
   const phone = useGatewayStatus();
   const [audience, setAudience] = useState<Audience | null>(null);
+  const [leftOut, setLeftOut] = useState<Set<string>>(() => new Set());
+  const sending = audience ? withLeftOut(audience, leftOut) : null;
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [later, setLater] = useState(false);
@@ -72,7 +75,7 @@ export function ComposeCard({ onSent }: { onSent?: (m: Message) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const preview = usePreview(audience, body.trim() || "Hello", !!audience);
+  const preview = usePreview(sending, body.trim() || "Hello", !!audience);
   const units = composeUnits(body);
   const offline = phone.data ? !phone.data.healthy : false;
 
@@ -80,19 +83,21 @@ export function ComposeCard({ onSent }: { onSent?: (m: Message) => void }) {
   const depts = audiences.data?.departments ?? [];
   const topDepts = depts.filter((d) => !d.parent_id);
   const current = audience ? chipKey(audience) : null;
-  const pick = (c: AudienceChip) =>
+  const pick = (c: AudienceChip) => {
+    setLeftOut(new Set()); // a new audience starts with everyone ticked
     setAudience(
       c.kind === "department"
         ? { kind: "department", department_id: c.department_id }
         : { kind: c.kind },
     );
+  };
 
   const send = useMutation({
     mutationFn: () =>
       api<Message>("/api/v1/messages", {
         method: "POST",
         json: {
-          audience,
+          audience: sending,
           body: body.trim(),
           template_id: templateId,
           schedule_at: later ? new Date(at).toISOString() : null,
@@ -108,6 +113,7 @@ export function ComposeCard({ onSent }: { onSent?: (m: Message) => void }) {
       setBody("");
       setTemplateId(null);
       setLater(false);
+      setLeftOut(new Set());
       onSent?.(m);
     },
     onError: (e) => {
@@ -291,6 +297,9 @@ export function ComposeCard({ onSent }: { onSent?: (m: Message) => void }) {
             <p className="text-muted-foreground text-base">
               Not sent to {skipped.map(([k, n]) => `${n} who ${SKIP_LABEL[k]}`).join(", ")}.
             </p>
+          )}
+          {audience && (
+            <ReviewRecipients audience={audience} leftOut={leftOut} onChange={setLeftOut} />
           )}
         </div>
 

@@ -6,6 +6,7 @@ import { api } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import type {
   Audience,
+  AudiencePerson,
   Audiences,
   GatewayStatus,
   Message,
@@ -25,6 +26,7 @@ export const mk = {
   templates: ["messages", "templates"] as const,
   status: ["messages", "status"] as const,
   preview: (audience: Audience, body: string) => ["messages", "preview", audience, body] as const,
+  people: (audience: Audience) => ["messages", "audience-people", audience] as const,
 };
 
 function useOn(enabled: boolean) {
@@ -97,6 +99,20 @@ export function usePreview(audience: Audience | null, body: string, enabled = tr
       api<Preview>("/api/v1/messages/preview", { method: "POST", json: { audience, body } }),
     enabled: useOn(enabled) && !!audience,
     placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+}
+
+/** Everyone in the audience, to review and untick before sending (R-51). */
+export function useAudiencePeople(audience: Audience | null, enabled = true) {
+  return useQuery({
+    queryKey: mk.people(audience ?? { kind: "everyone" }),
+    queryFn: () =>
+      api<{ items: AudiencePerson[] }>("/api/v1/messages/audience-people", {
+        method: "POST",
+        json: { audience },
+      }),
+    enabled: useOn(enabled) && !!audience,
     staleTime: 30_000,
   });
 }

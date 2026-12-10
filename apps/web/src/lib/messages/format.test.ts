@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  reviewCounts,
+  withLeftOut,
   OPT_OUT,
   barShares,
   centsToShillings,
@@ -11,7 +13,7 @@ import {
   shillingsToCents,
   smsUnits,
 } from "@/lib/messages/format";
-import type { Message } from "@/lib/messages/types";
+import type { AudiencePerson, Message } from "@/lib/messages/types";
 
 function msg(
   over: Omit<Partial<Message>, "counts"> & { counts?: Partial<Message["counts"]> } = {},
@@ -95,5 +97,28 @@ describe("insertAt", () => {
     expect(insertAt("Hello", null, "{first_name}")).toEqual(["Hello {first_name}", 18]);
     expect(insertAt("Hi , welcome", 3, "{first_name}")).toEqual(["Hi {first_name}, welcome", 15]);
     expect(insertAt("", null, "{event}")).toEqual(["{event}", 7]);
+  });
+});
+
+describe("leaving people out (R-51)", () => {
+  const person = (id: string, skip: AudiencePerson["skip_reason"] = null): AudiencePerson => ({
+    id,
+    full_name: id,
+    phone: skip ? null : "+254711000000",
+    skip_reason: skip,
+  });
+
+  it("adds the left-out ids in a stable order, and nothing when none", () => {
+    expect(withLeftOut({ kind: "women" }, new Set())).toEqual({ kind: "women" });
+    expect(withLeftOut({ kind: "women" }, new Set(["b", "a"]))).toEqual({
+      kind: "women",
+      excluded_ids: ["a", "b"],
+    });
+  });
+
+  it("counts only people who can get SMS", () => {
+    const people = [person("a"), person("b"), person("c", "no_phone")];
+    expect(reviewCounts(people, new Set())).toEqual({ reachable: 2, ticked: 2 });
+    expect(reviewCounts(people, new Set(["a"]))).toEqual({ reachable: 2, ticked: 1 });
   });
 });

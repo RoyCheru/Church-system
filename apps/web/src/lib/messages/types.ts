@@ -5,6 +5,16 @@ export type Audience = {
   kind: AudienceKind;
   department_id?: string | null;
   member_ids?: string[];
+  /** People unticked on review: left out of this message only (ADR-054). */
+  excluded_ids?: string[];
+};
+
+/** One person in an audience, for the review list (R-51). */
+export type AudiencePerson = {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  skip_reason: Exclude<SkipReason, "left_out"> | null;
 };
 
 export type AudienceChip = {
@@ -24,7 +34,7 @@ export type Template = {
   kind: "custom" | "welcome" | "birthday" | "child_birthday" | "event_reminder" | "we_missed_you";
 };
 
-export type SkipReason = "opted_out" | "consent_withdrawn" | "no_phone";
+export type SkipReason = "opted_out" | "consent_withdrawn" | "no_phone" | "left_out";
 
 export type Preview = {
   people: number;
